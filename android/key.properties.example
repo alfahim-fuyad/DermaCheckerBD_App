@@ -1,0 +1,6 @@
+# Copy to android/key.properties (never commit) and fill in your release
+# keystore details — see README §4 "Signing for release".
+storePassword=CHANGE_ME
+keyPassword=CHANGE_ME
+keyAlias=derma
+storeFile=/absolute/path/to/derma.jks

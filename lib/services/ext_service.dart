@@ -1,0 +1,137 @@
+/// Backend-extension service: JSON endpoints for the website features the
+/// mobile API does not expose (multi-image compare, standalone reliability
+/// check, standalone photo-quality check, lesion PDF, Google token exchange).
+///
+/// These endpoints are provided by the OPTIONAL Django extension module
+/// shipped in `backend_extensions/` (see docs/BACKEND_EXTENSIONS.md). When it
+/// is not deployed the app surfaces a clear, honest message instead of faking
+/// data.
+library;
+
+import 'package:dio/dio.dart';
+
+import '../core/config/app_config.dart';
+import '../core/network/api_client.dart';
+import '../core/network/api_exception.dart';
+import '../models/app_models.dart';
+
+/// Raised when the backend extension is not deployed (404/501 from the API).
+class ExtensionUnavailable implements Exception {
+  ExtensionUnavailable(this.feature);
+
+  final String feature;
+
+  String get message =>
+      '$feature needs the backend extension module '
+      '(backend_extensions/ in the delivery) to be deployed — '
+      'the live mobile API does not expose it yet.';
+}
+
+class ExtService {
+  ExtService(this._client);
+
+  final ApiClient _client;
+
+  String get _extBase => AppConfig.extBaseUrl;
+
+  ApiException? _unavailable(ApiException e) {
+    if (e.isNotFound || e.statusCode == 501 || e.statusCode == 503 && e.code == 'not_implemented') {
+      return e;
+    }
+    return null;
+  }
+
+  /// POST /api/ext/multi/compare/ — multipart field `images` (2–6 files).
+  Future<MultiImageReport> compare({
+    required List<String> filePaths,
+    String? token,
+    void Function(int sent, int total)? onProgress,
+  }) async {
+    try {
+      final form = FormData();
+      for (final path in filePaths) {
+        form.files.add(MapEntry('images', await MultipartFile.fromFile(path)));
+      }
+      final data = await _client.post(
+        '/api/ext/multi/compare/',
+        data: form,
+        token: token,
+        overrideBase: _extBase,
+      );
+      return MultiImageReport.fromJson(data);
+    } on ApiException catch (e) {
+      if (_unavailable(e) != null) throw ExtensionUnavailable('Multi-image comparison');
+      rethrow;
+    }
+  }
+
+  /// POST /api/ext/reliability/check/ — multipart `image`.
+  /// Reuses the backend ReliabilityService (skin gate + transforms).
+  Future<dynamic> reliabilityCheck({
+    required String filePath,
+    String? token,
+    void Function(int sent, int total)? onProgress,
+  }) async {
+    try {
+      final data = await _client.upload(
+        '/api/ext/reliability/check/',
+        token: token,
+        filePath: filePath,
+        field: 'image',
+        overrideBase: _extBase,
+        onProgress: onProgress,
+      );
+      return data;
+    } on ApiException catch (e) {
+      if (_unavailable(e) != null) throw ExtensionUnavailable('The AI Reliability Check');
+      rethrow;
+    }
+  }
+
+  /// POST /api/ext/quality/check/ — multipart `image`.
+  /// Reuses ImageQualityService + optional enhancement, saves nothing.
+  Future<dynamic> qualityCheck({
+    required String filePath,
+    String? token,
+    void Function(int sent, int total)? onProgress,
+  }) async {
+    try {
+      final data = await _client.upload(
+        '/api/ext/quality/check/',
+        token: token,
+        filePath: filePath,
+        field: 'image',
+        overrideBase: _extBase,
+        onProgress: onProgress,
+      );
+      return data;
+    } on ApiException catch (e) {
+      if (_unavailable(e) != null) throw ExtensionUnavailable('The Smart Photo Guide quality check');
+      rethrow;
+    }
+  }
+
+  /// GET /api/tracker/<lesion_id>/pdf/ — lesion summary PDF (the stub in the
+  /// current mobile API returns 501; the extension implements it using the
+  /// existing tracker PDF generator).
+  Future<List<int>> trackerPdf({
+    required String token,
+    required String lesionId,
+  }) async {
+    try {
+      final resp = await _client.dio.get(
+        '/api/ext/tracker/$lesionId/pdf/',
+        options: Options(
+          responseType: ResponseType.bytes,
+          headers: {'Authorization': 'Token $token'},
+        ),
+      );
+      return (resp.data as List).cast<int>();
+    } on ApiException catch (e) {
+      if (e.statusCode == 501 || e.isNotFound) {
+        throw ExtensionUnavailable('The lesion PDF summary');
+      }
+      rethrow;
+    }
+  }
+}

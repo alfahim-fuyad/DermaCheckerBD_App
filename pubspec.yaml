@@ -1,0 +1,102 @@
+name: derma_checker_bd
+description: "DermaCheckerBD native Android app — experimental skin-lesion analysis with image-quality checks, prediction stability and multi-image disagreement detection."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State management (Riverpod — maintainable, testable).
+  flutter_riverpod: ^2.6.1
+
+  # Navigation.
+  go_router: ^14.8.1
+
+  # REST API.
+  dio: ^5.9.0
+  dio_cookie_manager: ^3.2.0
+  cookie_jar: ^4.0.8
+
+  # Secure token storage + lightweight prefs.
+  flutter_secure_storage: ^9.2.4
+  shared_preferences: ^2.5.3
+
+  # Camera & gallery.
+  image_picker: ^1.2.0
+
+  # External browser (Google OAuth web flow, privacy page).
+  url_launcher: ^6.3.1
+
+  # PDF download + viewing.
+  path_provider: ^2.1.5
+  flutter_pdfview: ^1.4.0+2
+
+  # Charts on dashboard / result / reliability screens.
+  fl_chart: ^0.71.0
+
+  # Nearby-doctors map (OpenStreetMap tiles, same data source as the website).
+  flutter_map: ^8.2.1
+  latlong2: ^0.9.1
+  geolocator: ^13.0.4
+
+  # Dates / number formatting.
+  intl: ^0.20.2
+
+  # Google sign-in (native token flow — requires the backend token endpoint).
+  google_sign_in: ^6.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/fonts/
+
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-400.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-500.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-600.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-700.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-800.ttf
+          weight: 800
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-700.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-800.ttf
+          weight: 800
+    - family: NotoSansBengali
+      fonts:
+        - asset: assets/fonts/NotoSansBengali-400.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansBengali-500.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansBengali-600.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSansBengali-700.ttf
+          weight: 700
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-400.ttf
+          weight: 400
+        - asset: assets/fonts/JetBrainsMono-600.ttf
+          weight: 600

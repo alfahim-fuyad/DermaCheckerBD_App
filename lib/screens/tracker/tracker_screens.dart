@@ -1,0 +1,840 @@
+/// Lesion Follow-up Tracker: index (record cards), create form, detail
+/// (timeline, add-photo form, side-by-side comparison) — the website's
+/// /tracker/ pages over the real /api/tracker/ endpoints.
+library;
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/network/api_exception.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/utils/formatters.dart';
+import '../../models/app_models.dart';
+import '../../navigation/app_router.dart';
+import '../../providers/providers.dart';
+import '../../services/ext_service.dart';
+import '../../widgets/dc_button.dart';
+import '../../widgets/dc_cards.dart';
+import '../../widgets/dc_inputs.dart';
+import '../../widgets/dc_page.dart';
+import '../../widgets/image_picker_bridge.dart';
+import '../../widgets/result_widgets.dart';
+
+// ------------------------------------------------------------------- index
+
+class TrackerIndexScreen extends ConsumerStatefulWidget {
+  const TrackerIndexScreen({super.key});
+
+  @override
+  ConsumerState<TrackerIndexScreen> createState() => _TrackerIndexScreenState();
+}
+
+class _TrackerIndexScreenState extends ConsumerState<TrackerIndexScreen> {
+  List<LesionRecord>? _records;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final auth = ref.read(authProvider);
+    if (!auth.isAuthed) {
+      setState(() {
+        _loading = false;
+        _error = null;
+      });
+      return;
+    }
+    try {
+      final records =
+          await ref.read(trackerServiceProvider).list(token: auth.token!);
+      setState(() {
+        _records = records;
+        _loading = false;
+      });
+    } on ApiException catch (e) {
+      setState(() {
+        _error = e.userMessage;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = ref.watch(authProvider);
+    if (!auth.isAuthed) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: EmptyState(
+          icon: Icons.lock_outline_rounded,
+          title: 'The tracker is private to your account',
+          subtitle: 'Sign in to save lesion records and follow-up photos.',
+          action: DcButton.primary(
+            label: 'Sign in',
+            onPressed: () => context.go(Routes.login),
+          ),
+        ),
+      );
+    }
+    final records = _records;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: _loading && records == null
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  AppBadge(label: 'Follow-up', icon: Icons.calendar_month_outlined),
+                  const SizedBox(height: 10),
+                  Text('Lesion Follow-up Tracker', style: DcType.h1()),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Save skin lesion photos with dates and review them over time. Private to your account.',
+                    style: DcType.small(),
+                  ),
+                  const SizedBox(height: 16),
+                  DcButton.primary(
+                    label: 'Create new lesion record',
+                    icon: Icons.add_circle_outline_rounded,
+                    expanded: true,
+                    onPressed: () async {
+                      await context.push(Routes.trackerCreate);
+                      _load();
+                    },
+                  ),
+                  const SizedBox(height: 18),
+                  if (_error != null) DcError(message: _error!, onRetry: _load),
+                  if (records != null && records.isEmpty)
+                    const EmptyState(
+                      icon: Icons.hide_image_outlined,
+                      title: 'No tracked lesions yet.',
+                      subtitle: 'Create a record and add the first photo.',
+                    )
+                  else
+                    for (final r in records ?? const [])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: AppCard(
+                          onTap: () async {
+                            await context
+                                .push(Routes.trackerDetail(r.lesionId));
+                            _load();
+                          },
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    Text(r.label, style: DcType.h5()),
+                                    const SizedBox(height: 4),
+                                    Text('Reference ${r.lesionId}',
+                                        style: DcType.mono(size: 11)),
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets
+                                              .symmetric(
+                                              horizontal: 8,
+                                              vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: DcColors.bgSoft,
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                          ),
+                                          child: Text(
+                                            '${r.photoCount} photo${r.photoCount == 1 ? '' : 's'}',
+                                            style: DcType.xs(
+                                                weight: FontWeight.w600),
+                                          ),
+                                        ),
+                                        if (r.bodyLocation.isNotEmpty) ...[
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              r.bodyLocation,
+                                              style: DcType.xs(),
+                                              overflow:
+                                                  TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text('Created ${Fmt.date(r.createdAt)}',
+                                        style: DcType.xs(size: 10.5)),
+                                  ],
+                                ),
+                              ),
+                              const Icon(Icons.chevron_right_rounded,
+                                  color: DcColors.textMuted),
+                            ],
+                          ),
+                        ),
+                      ),
+                  const SizedBox(height: 8),
+                  MedicalDisclaimer(
+                    boldPrefix: 'Important:',
+                    text:
+                        'The tracker is a personal observation aid. Image differences can be caused by lighting, distance, angle, and scale. It does not establish cancer progression.',
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ create
+
+class TrackerCreateScreen extends ConsumerStatefulWidget {
+  const TrackerCreateScreen({super.key});
+
+  @override
+  ConsumerState<TrackerCreateScreen> createState() =>
+      _TrackerCreateScreenState();
+}
+
+class _TrackerCreateScreenState extends ConsumerState<TrackerCreateScreen> {
+  final _label = TextEditingController();
+  final _location = TextEditingController();
+  final _notes = TextEditingController();
+  final _photoNote = TextEditingController();
+  String? _photoPath;
+  bool _saving = false;
+  String? _error;
+
+  Future<void> _pickPhoto() async {
+    final path = await ImagePickerBridge().pickFromGallery(context);
+    if (path != null) setState(() => _photoPath = path);
+  }
+
+  Future<void> _save() async {
+    final auth = ref.read(authProvider);
+    if (!auth.isAuthed) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref.read(trackerServiceProvider).create(
+            token: auth.token!,
+            label: _label.text.trim(),
+            bodyLocation: _location.text.trim(),
+            notes: _notes.text.trim(),
+            filePath: _photoPath,
+            photoNote: _photoNote.text.trim(),
+          );
+      if (mounted) context.pop();
+    } on ApiException catch (e) {
+      setState(() {
+        _error = e.userMessage;
+        _saving = false;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _label.dispose();
+    _location.dispose();
+    _notes.dispose();
+    _photoNote.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('New lesion record')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppCard(
+              child: Column(
+                children: [
+                  DcTextField(
+                    controller: _label,
+                    label: 'Label',
+                    hint: 'e.g. Left forearm mole',
+                  ),
+                  const SizedBox(height: 12),
+                  DcTextField(
+                    controller: _location,
+                    label: 'Body location (optional)',
+                    hint: 'e.g. left forearm',
+                  ),
+                  const SizedBox(height: 12),
+                  DcTextField(
+                    controller: _notes,
+                    label: 'Notes (optional)',
+                    maxLines: 3,
+                  ),
+                  const SizedBox(height: 12),
+                  DcTextField(
+                    controller: _photoNote,
+                    label: 'First photo note (optional)',
+                  ),
+                  const SizedBox(height: 14),
+                  InkWell(
+                    onTap: _pickPhoto,
+                    borderRadius: BorderRadius.circular(DcRadii.md),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 22),
+                      decoration: BoxDecoration(
+                        color: DcColors.bgSoft,
+                        borderRadius: BorderRadius.circular(DcRadii.md),
+                        border: Border.all(
+                          color: DcColors.borderStrong,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: _photoPath == null
+                          ? Column(
+                              children: [
+                                const Icon(Icons.add_photo_alternate_outlined,
+                                    color: DcColors.primary, size: 26),
+                                const SizedBox(height: 8),
+                                Text('Add the first photo (optional)',
+                                    style: DcType.small()),
+                              ],
+                            )
+                          : Column(
+                              children: [
+                                ClipRRect(
+                                  borderRadius:
+                                      BorderRadius.circular(DcRadii.md),
+                                  child: SizedBox(
+                                    height: 140,
+                                    child: Image.file(File(_photoPath!),
+                                        fit: BoxFit.cover),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text('Tap to change',
+                                    style: DcType.xs()),
+                              ],
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: DcColors.bgSoft,
+                      borderRadius: BorderRadius.circular(DcRadii.sm),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.shield_outlined,
+                            size: 15, color: DcColors.primary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Records are private to your account.',
+                            style: DcType.xs(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(_error!,
+                        style: DcType.small(color: DcColors.danger)),
+                  ],
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DcButton.primary(
+                          label: _saving ? 'Creating…' : 'Create record',
+                          onPressed: _saving ? null : _save,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: DcButton.outline(
+                          label: 'Cancel',
+                          onPressed: () => context.pop(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ detail
+
+class TrackerDetailScreen extends ConsumerStatefulWidget {
+  const TrackerDetailScreen({super.key, required this.lesionId});
+
+  final String lesionId;
+
+  @override
+  ConsumerState<TrackerDetailScreen> createState() =>
+      _TrackerDetailScreenState();
+}
+
+class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
+  LesionRecord? _lesion;
+  bool _loading = true;
+  bool _savingPhoto = false;
+  String? _error;
+
+  final _note = TextEditingController();
+  String _date = '';
+  String? _photoPath;
+
+  @override
+  void initState() {
+    super.initState();
+    _date = Fmt.isoDate(DateTime.now());
+    _load();
+  }
+
+  Future<void> _load() async {
+    final auth = ref.read(authProvider);
+    try {
+      final lesion = await ref.read(trackerServiceProvider).detail(
+            token: auth.token!,
+            lesionId: widget.lesionId,
+          );
+      setState(() {
+        _lesion = lesion;
+        _loading = false;
+      });
+    } on ApiException catch (e) {
+      setState(() {
+        _error = e.userMessage;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _addPhoto() async {
+    final auth = ref.read(authProvider);
+    if (_photoPath == null) {
+      setState(() => _error = 'Choose a photo first.');
+      return;
+    }
+    setState(() {
+      _savingPhoto = true;
+      _error = null;
+    });
+    try {
+      await ref.read(trackerServiceProvider).addPhoto(
+            token: auth.token!,
+            lesionId: widget.lesionId,
+            filePath: _photoPath!,
+            capturedAt: _date,
+            note: _note.text.trim(),
+          );
+      _note.clear();
+      _photoPath = null;
+      await _load();
+    } on ApiException catch (e) {
+      setState(() => _error = e.userMessage);
+    } finally {
+      if (mounted) setState(() => _savingPhoto = false);
+    }
+  }
+
+  Future<void> _deletePhoto(int photoId) async {
+    final auth = ref.read(authProvider);
+    try {
+      await ref.read(trackerServiceProvider).deletePhoto(
+            token: auth.token!,
+            lesionId: widget.lesionId,
+            photoId: photoId,
+          );
+      _load();
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.userMessage)),
+        );
+      }
+    }
+  }
+
+  Future<void> _deleteRecord() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this record?'),
+        content: const Text(
+            'The lesion record and all its photos will be permanently deleted.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: DcColors.danger),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final auth = ref.read(authProvider);
+    try {
+      await ref.read(trackerServiceProvider).delete(
+            token: auth.token!,
+            lesionId: widget.lesionId,
+          );
+      if (mounted) context.go(Routes.tracker);
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.userMessage)),
+        );
+      }
+    }
+  }
+
+  Future<void> _pdf() async {
+    final auth = ref.read(authProvider);
+    try {
+      final bytes = await ref.read(extServiceProvider).trackerPdf(
+            token: auth.token!,
+            lesionId: widget.lesionId,
+          );
+      final path = await ref
+          .read(pdfServiceProvider)
+          .saveBytes(bytes, 'lesion_${widget.lesionId}.pdf');
+      if (mounted) context.openPdf(path, 'Lesion ${widget.lesionId}');
+    } on ExtensionUnavailable catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message)),
+        );
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.userMessage)),
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    final lesion = _lesion;
+    if (lesion == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: DcError(message: _error ?? 'Record not found.', onRetry: _load),
+      );
+    }
+    final photos = lesion.photos;
+    final first = photos.isNotEmpty ? photos.first : null;
+    final last = photos.isNotEmpty ? photos.last : null;
+    final base = ref.read(apiClientProvider).dio.options.baseUrl;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(lesion.label, overflow: TextOverflow.ellipsis)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          AppBadge(label: lesion.lesionId, icon: Icons.tag_rounded),
+          const SizedBox(height: 10),
+          Text('Photo timeline', style: DcType.h2()),
+          const SizedBox(height: 4),
+          Text(
+            'Created ${Fmt.date(lesion.createdAt)}'
+            '${lesion.bodyLocation.isNotEmpty ? ' · ${lesion.bodyLocation}' : ''}',
+            style: DcType.small(),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: DcButton.outline(
+                  label: 'PDF summary',
+                  icon: Icons.picture_as_pdf_outlined,
+                  onPressed: _pdf,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: DcButton.outlineDanger(
+                  label: 'Delete record',
+                  icon: Icons.delete_outline_rounded,
+                  onPressed: _deleteRecord,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Add-a-photo form (site: date / photo / note row).
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Add a new photo', style: DcType.h5()),
+                const SizedBox(height: 12),
+                InkWell(
+                  borderRadius: BorderRadius.circular(DcRadii.sm),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: DateTime.tryParse(_date) ?? DateTime.now(),
+                      firstDate: DateTime(2024),
+                      lastDate: DateTime.now().add(const Duration(days: 1)),
+                    );
+                    if (picked != null) {
+                      setState(() => _date = Fmt.isoDate(picked));
+                    }
+                  },
+                  child: InputDecorator(
+                    decoration:
+                        const InputDecoration(labelText: 'Date of photo'),
+                    child: Text(Fmt.date(_date), style: DcType.small()),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                InkWell(
+                  onTap: () async {
+                    final path =
+                        await ImagePickerBridge().pickFromGallery(context);
+                    if (path != null) setState(() => _photoPath = path);
+                  },
+                  borderRadius: BorderRadius.circular(DcRadii.sm),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    decoration: BoxDecoration(
+                      color: DcColors.bgSoft,
+                      borderRadius: BorderRadius.circular(DcRadii.sm),
+                      border: Border.all(color: DcColors.borderStrong),
+                    ),
+                    child: _photoPath == null
+                        ? Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.add_a_photo_outlined,
+                                  size: 18, color: DcColors.primary),
+                              const SizedBox(width: 8),
+                              Text('Choose photo',
+                                  style: DcType.small()),
+                            ],
+                          )
+                        : Column(
+                            children: [
+                              ClipRRect(
+                                borderRadius:
+                                    BorderRadius.circular(DcRadii.sm),
+                                child: SizedBox(
+                                  height: 130,
+                                  child: Image.file(File(_photoPath!),
+                                      fit: BoxFit.cover),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text('Tap to change', style: DcType.xs()),
+                            ],
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DcTextField(
+                  controller: _note,
+                  label: 'Note (optional)',
+                ),
+                const SizedBox(height: 14),
+                DcButton.primary(
+                  label: _savingPhoto ? 'Saving…' : 'Add photo',
+                  icon: Icons.check_circle_outline_rounded,
+                  expanded: true,
+                  onPressed: _savingPhoto ? null : _addPhoto,
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 10),
+                  Text(_error!, style: DcType.small(color: DcColors.danger)),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+
+          // Timeline.
+          if (photos.isEmpty)
+            const EmptyState(
+              icon: Icons.timeline_outlined,
+              title: 'No photos yet.',
+              subtitle: 'Add the first follow-up photo above.',
+            )
+          else
+            DcTimeline(
+              items: [
+                for (final p in photos)
+                  AppCard(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(Fmt.date(p.capturedAt),
+                                  style: DcType.body(
+                                      size: 14, weight: FontWeight.w700)),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => _deletePhoto(p.id),
+                              icon: const Icon(Icons.delete_outline_rounded,
+                                  size: 18, color: DcColors.danger),
+                            ),
+                          ],
+                        ),
+                        if (p.note.isNotEmpty) Text(p.note, style: DcType.small()),
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(DcRadii.sm),
+                          child: SizedBox(
+                            width: double.infinity,
+                            height: 200,
+                            child: Image.network(
+                              absolutizeUrl(p.imageUrl, base),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(
+                                color: DcColors.bgSoft,
+                                child: const Icon(Icons.image_outlined,
+                                    color: DcColors.textLight),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          const SizedBox(height: 18),
+
+          // Side-by-side comparison.
+          if (photos.length >= 2 && first != null && last != null)
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Side-by-side comparison', style: DcType.h5()),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          children: [
+                            ClipRRect(
+                              borderRadius:
+                                  BorderRadius.circular(DcRadii.sm),
+                              child: Image.network(
+                                absolutizeUrl(first.imageUrl, base),
+                                height: 130,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Container(
+                                  height: 130,
+                                  color: DcColors.bgSoft,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text('First · ${Fmt.date(first.capturedAt)}',
+                                style: DcType.xs(), textAlign: TextAlign.center),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            ClipRRect(
+                              borderRadius:
+                                  BorderRadius.circular(DcRadii.sm),
+                              child: Image.network(
+                                absolutizeUrl(last.imageUrl, base),
+                                height: 130,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Container(
+                                  height: 130,
+                                  color: DcColors.bgSoft,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text('Latest · ${Fmt.date(last.capturedAt)}',
+                                style: DcType.xs(), textAlign: TextAlign.center),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  MedicalDisclaimer(
+                    text:
+                        'Lighting, distance, angle, and scale can affect comparisons. The tracker does NOT establish cancer progression.',
+                  ),
+                ],
+              ),
+            ),
+          if (lesion.notes.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Notes', style: DcType.h5()),
+                  const SizedBox(height: 6),
+                  Text(lesion.notes, style: DcType.small()),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

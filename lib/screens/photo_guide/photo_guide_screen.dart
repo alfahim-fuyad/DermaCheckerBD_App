@@ -1,0 +1,301 @@
+/// Smart Photo Guide — the website's /quality/ page: upload → quality check
+/// via the backend extension (reusing ImageQualityService) → report with
+/// pass/fail checks, score, optional enhancement. Falls back to a guide-only
+/// mode (what we check + disclaimer) when the extension is not deployed.
+library;
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/i18n/app_i18n.dart';
+import '../../core/network/api_exception.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_typography.dart';
+import '../../models/prediction_models.dart';
+import '../../navigation/app_router.dart';
+import '../../providers/providers.dart';
+import '../../services/ext_service.dart';
+import '../../widgets/dc_button.dart';
+import '../../widgets/dc_cards.dart';
+import '../../widgets/image_picker_bridge.dart';
+import '../../widgets/result_widgets.dart';
+
+class PhotoGuideScreen extends ConsumerStatefulWidget {
+  const PhotoGuideScreen({super.key});
+
+  @override
+  ConsumerState<PhotoGuideScreen> createState() => _PhotoGuideScreenState();
+}
+
+class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
+  File? _file;
+  bool _running = false;
+  String? _error;
+  bool _extensionMissing = false;
+  QualityReport? _report;
+
+  Future<void> _pick() async {
+    final path = await ImagePickerBridge().pickFromGallery(context);
+    if (path == null) return;
+    setState(() {
+      _file = File(path);
+      _error = null;
+      _report = null;
+      _extensionMissing = false;
+    });
+    _check();
+  }
+
+  Future<void> _check() async {
+    final auth = ref.read(authProvider);
+    if (_file == null) return;
+    setState(() {
+      _running = true;
+      _error = null;
+    });
+    try {
+      final data = await ref.read(extServiceProvider).qualityCheck(
+            filePath: _file!.path,
+            token: auth.isAuthed ? auth.token : null,
+          );
+      setState(() {
+        _report = QualityReport.fromJson((data as Map)['quality_report']);
+        _running = false;
+      });
+    } on ExtensionUnavailable {
+      setState(() {
+        _extensionMissing = true;
+        _running = false;
+      });
+    } on ApiException catch (e) {
+      setState(() {
+        _error = e.userMessage;
+        _running = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
+    final report = _report;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Image quality checker')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          AppBadge(
+              label: t('photo_guide.badge', 'Smart Photo Guide'),
+              icon: Icons.image_outlined),
+          const SizedBox(height: 12),
+          Text(
+            t('photo_guide.title', 'Image quality checker'),
+            style: DcType.h1(),
+          ),
+          const SizedBox(height: 16),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: MedicalDisclaimer(text: _error!),
+            ),
+          if (_extensionMissing)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('What we check', style: DcType.h5()),
+                    const SizedBox(height: 10),
+                    for (final line in const [
+                      'Sharpness / blur (Laplacian variance)',
+                      'Brightness (mean luminance)',
+                      'Exposure (clipping in shadows / highlights)',
+                      'Aspect ratio & framing',
+                      'Skin plausibility (skin-tone pixel ratio)',
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(Icons.check_circle_outline_rounded,
+                                size: 16, color: DcColors.accent),
+                            const SizedBox(width: 8),
+                            Expanded(child: Text(line, style: DcType.small())),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'The live check runs the same algorithm on the backend (the extension module adds a JSON endpoint for it — see docs/BACKEND_EXTENSIONS.md). The Scan flow always runs these checks automatically with the real backend.',
+                      style: DcType.xs(),
+                    ),
+                    const SizedBox(height: 12),
+                    DcButton.primary(
+                      label: 'Run the full analysis instead',
+                      icon: Icons.center_focus_strong_outlined,
+                      expanded: true,
+                      onPressed: () => context.go(Routes.scan),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          AppCard(
+            child: Column(
+              children: [
+                InkWell(
+                  onTap: _pick,
+                  borderRadius: BorderRadius.circular(DcRadii.lg),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 26),
+                    decoration: BoxDecoration(
+                      color: DcColors.bgSoft,
+                      borderRadius: BorderRadius.circular(DcRadii.lg),
+                      border: Border.all(
+                          color: DcColors.borderStrong, width: 2),
+                    ),
+                    child: _file == null
+                        ? Column(
+                            children: [
+                              Container(
+                                width: 56,
+                                height: 56,
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.add_photo_alternate_outlined,
+                                    size: 26, color: DcColors.primary),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                t('photo_guide.select',
+                                    'Select an image to check'),
+                                style: DcType.body(
+                                    size: 15, weight: FontWeight.w700),
+                              ),
+                              Text('JPG, PNG, WEBP · max 10 MB',
+                                  style: DcType.small()),
+                            ],
+                          )
+                        : ClipRRect(
+                            borderRadius:
+                                BorderRadius.circular(DcRadii.md),
+                            child: SizedBox(
+                              height: 200,
+                              child: Image.file(_file!, fit: BoxFit.cover),
+                            ),
+                          ),
+                  ),
+                ),
+                if (_running) ...[
+                  const SizedBox(height: 14),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      SizedBox(width: 10),
+                      Text('Checking quality…'),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (report != null && !report.isEmpty) ...[
+            const SizedBox(height: 16),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text('Quality report', style: DcType.h5()),
+                      ),
+                      QualityGauge(
+                        score: report.overallScore,
+                        pass: report.suitable,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    report.suitable
+                        ? 'Suitable — this image passed the quality checks.'
+                        : 'Not suitable — see the failed checks below.',
+                    style: DcType.small(
+                        weight: FontWeight.w700,
+                        color: report.suitable
+                            ? DcColors.accent
+                            : DcColors.danger),
+                  ),
+                  const SizedBox(height: 12),
+                  for (final check in report.checks)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          QualityCheckIcon(passed: check.passed),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment:
+                                  CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  check.label,
+                                  style: DcType.body(
+                                      size: 13.5,
+                                      weight: FontWeight.w700),
+                                ),
+                                Text(check.message,
+                                    style: DcType.xs()),
+                                if (check.suggestion.isNotEmpty)
+                                  Text(
+                                    check.suggestion,
+                                    style: DcType.xs(
+                                        color: DcColors.reportWarning),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (report.suitable) ...[
+                    const SizedBox(height: 6),
+                    DcButton.primary(
+                      label: 'Continue to prediction',
+                      icon: Icons.arrow_forward_rounded,
+                      expanded: true,
+                      onPressed: () => context.go(Routes.scan),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          MedicalDisclaimer(
+            text:
+                'The quality score is a heuristic, not a medical suitability certificate.',
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+}

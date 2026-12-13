@@ -1,0 +1,334 @@
+/// Warning Signs Checker — the ABCDE + ugly-duckling questionnaire fed by
+/// POST /api/questionnaire/ (the backend supplies question text, weights,
+/// red flags and localized recommendations).
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/i18n/app_i18n.dart';
+import '../../core/network/api_exception.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_typography.dart';
+import '../../models/app_models.dart';
+import '../../providers/providers.dart';
+import '../../widgets/dc_button.dart';
+import '../../widgets/dc_cards.dart';
+import '../../widgets/result_widgets.dart';
+
+class QuestionnaireScreen extends ConsumerStatefulWidget {
+  const QuestionnaireScreen({super.key});
+
+  @override
+  ConsumerState<QuestionnaireScreen> createState() =>
+      _QuestionnaireScreenState();
+}
+
+class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
+  /// Ordered question ids from the backend (10 items).
+  static const _questionIds = [
+    ('asymmetry', 'A'),
+    ('border', 'B'),
+    ('colour', 'C'),
+    ('diameter', 'D'),
+    ('evolving', 'E'),
+    ('ugly_duckling', 'UD'),
+    ('bleeding', 'RF'),
+    ('pain_itch', 'RF'),
+    ('non_healing', 'RF'),
+    ('new_after_40', 'RF'),
+  ];
+
+  final Map<String, String> _answers = {};
+  QuestionnaireResult? _result;
+  bool _submitting = false;
+  String? _error;
+
+  Future<void> _evaluate() async {
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      final lang = switch (InheritedLang.of(context)) {
+        AppLanguage.bn => 'bn',
+        _ => 'en',
+      };
+      final resp = await ref.read(questionnaireServiceProvider).evaluate(
+            answers: _answers,
+            language: lang,
+          );
+      setState(() {
+        _result = resp.result;
+        _submitting = false;
+      });
+    } on ApiException catch (e) {
+      setState(() {
+        _error = e.userMessage;
+        _submitting = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
+    final result = _result;
+    final unanswered = _answers.length;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Warning Signs Checker')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          AppBadge(
+            label: t('questionnaire.badge', 'Self-assessment'),
+            icon: Icons.assignment_outlined,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            t('questionnaire.title', 'Skin warning signs checker'),
+            style: DcType.h1(),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            t('questionnaire.subtitle',
+                'ABCDE rule + ugly duckling sign. Answer with Yes / No / Unsure — the backend scores your answers.'),
+            style: DcType.small(),
+          ),
+          const SizedBox(height: 14),
+          MedicalDisclaimer(
+            text:
+                'This questionnaire cannot rule out skin cancer. It is a self-assessment aid only — consult a qualified dermatologist for any concerning lesion.',
+          ),
+          const SizedBox(height: 16),
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('ABCDE rule', style: DcType.h4()),
+                const SizedBox(height: 12),
+                for (final (id, letter) in _questionIds)
+                  _QuestionRow(
+                    id: id,
+                    letter: letter,
+                    answer: _answers[id],
+                    onAnswer: (v) => setState(() => _answers[id] = v),
+                  ),
+                const SizedBox(height: 14),
+                Text(
+                  '$unanswered/10 answered',
+                  style: DcType.xs(),
+                ),
+                const SizedBox(height: 10),
+                DcButton.primary(
+                  label: _submitting
+                      ? 'Evaluating…'
+                      : t('questionnaire.evaluate', 'Evaluate my answers'),
+                  expanded: true,
+                  onPressed: _submitting ? null : _evaluate,
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 10),
+                  Text(_error!, style: DcType.small(color: DcColors.danger)),
+                ],
+              ],
+            ),
+          ),
+          if (result != null) ...[
+            const SizedBox(height: 20),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Result', style: DcType.h4()),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: switch (result.concernLevel) {
+                            'high' => DcColors.dangerSoft,
+                            'moderate' => DcColors.confWarnBg,
+                            _ => const Color(0xFFF0FDF4),
+                          },
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: switch (result.concernLevel) {
+                              'high' => DcColors.danger,
+                              'moderate' => DcColors.warning,
+                              _ => DcColors.accent,
+                            },
+                          ),
+                        ),
+                        child: Text(
+                          'Concern: ${result.concernLevel.toUpperCase()}',
+                          style: DcType.body(
+                            size: 14,
+                            weight: FontWeight.w800,
+                            color: switch (result.concernLevel) {
+                              'high' => DcColors.danger,
+                              'moderate' => const Color(0xFF92400E),
+                              _ => DcColors.accent,
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Scored ${result.totalScore} / ${result.maxScore} on ABCDE + ugly duckling questions.'
+                    '${result.redFlagsTriggered.isNotEmpty ? ' Red flags: ${result.redFlagsTriggered.join(", ")}.' : ''}',
+                    style: DcType.small(),
+                  ),
+                  const SizedBox(height: 12),
+                  Text('Recommendations', style: DcType.h5()),
+                  const SizedBox(height: 6),
+                  for (final rec in result.recommendations)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 5,
+                            height: 5,
+                            margin: const EdgeInsets.only(top: 7),
+                            decoration: const BoxDecoration(
+                              color: DcColors.primary,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              rec,
+                              style: DcType.small().copyWith(
+                                fontFamily: InheritedLang.of(context) ==
+                                        AppLanguage.bn
+                                    ? DcType.banglaFamily
+                                    : DcType.bodyFamily,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuestionRow extends StatelessWidget {
+  const _QuestionRow({
+    required this.id,
+    required this.letter,
+    required this.answer,
+    required this.onAnswer,
+  });
+
+  final String id;
+  final String letter;
+  final String? answer;
+  final ValueChanged<String> onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: DcColors.bgSoft,
+                  borderRadius: BorderRadius.circular(DcRadii.sm),
+                  border: Border.all(color: DcColors.border),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  letter,
+                  style: DcType.body(size: 13, weight: FontWeight.w800,
+                      color: DcColors.textMuted),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _questionText(id),
+                  style: DcType.body(size: 14.5, weight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: _choice('Yes', 'yes', DcColors.danger)),
+              const SizedBox(width: 8),
+              Expanded(child: _choice('No', 'no', DcColors.accent)),
+              const SizedBox(width: 8),
+              Expanded(child: _choice('Unsure', 'unsure', DcColors.textMuted)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _questionText(String id) => switch (id) {
+        'asymmetry' => 'Is the lesion asymmetrical (one half unlike the other)?',
+        'border' => 'Is the border irregular, blurred, or notched?',
+        'colour' => 'Does the lesion have multiple or changing colours?',
+        'diameter' => 'Is it larger than 6 mm (bigger than a pencil eraser)?',
+        'evolving' => 'Has it changed in size, shape, or colour recently?',
+        'ugly_duckling' => 'Does it look different from your other moles (ugly duckling)?',
+        'bleeding' => 'Does it bleed or ooze without a known cause?',
+        'pain_itch' => 'Is it painful or itchy?',
+        'non_healing' => 'Has a sore on it failed to heal for weeks?',
+        'new_after_40' => 'Is it a new mole that appeared after age 40?',
+        _ => id,
+      };
+
+  Widget _choice(String label, String value, Color activeColor) {
+    final selected = answer == value;
+    return InkWell(
+      borderRadius: BorderRadius.circular(DcRadii.sm),
+      onTap: () => onAnswer(value),
+      child: Container(
+        height: 38,
+        decoration: BoxDecoration(
+          color: selected ? activeColor.withValues(alpha: 0.14) : Colors.white,
+          borderRadius: BorderRadius.circular(DcRadii.sm),
+          border: Border.all(
+            color: selected ? activeColor : DcColors.borderStrong,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: DcType.body(
+            size: 13.5,
+            weight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? activeColor : DcColors.textMuted,
+          ),
+        ),
+      ),
+    );
+  }
+}

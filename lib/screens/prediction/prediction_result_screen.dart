@@ -1,0 +1,825 @@
+/// Prediction result — the website's report page (predictor-result.css
+/// theme): eyebrow + reference meta, image card, summary card (category
+/// chip, class code, confidence, probabilities, doughnut), quality card
+/// (gauge + checks), reliability card, limitations, action row.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/constants/app_constants.dart';
+import '../../core/network/api_exception.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/utils/formatters.dart';
+import '../../models/prediction_models.dart';
+import '../../navigation/app_router.dart';
+import '../../providers/providers.dart';
+import '../../widgets/dc_button.dart';
+import '../../widgets/dc_cards.dart';
+import '../../widgets/result_widgets.dart';
+
+class PredictionResultScreen extends ConsumerStatefulWidget {
+  const PredictionResultScreen({super.key, required this.referenceId});
+
+  final String referenceId;
+
+  @override
+  ConsumerState<PredictionResultScreen> createState() =>
+      _PredictionResultScreenState();
+}
+
+class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen> {
+  PredictionRecord? _record;
+  bool _loading = true;
+  bool _deleting = false;
+  bool _downloading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final auth = ref.read(authProvider);
+    try {
+      final record = await ref
+          .read(predictionServiceProvider)
+          .detail(token: auth.token!, referenceId: widget.referenceId);
+      setState(() {
+        _record = record;
+        _loading = false;
+      });
+    } on ApiException catch (e) {
+      setState(() {
+        _error = e.userMessage;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _downloadPdf() async {
+    final auth = ref.read(authProvider);
+    setState(() => _downloading = true);
+    try {
+      final path = await ref.read(pdfServiceProvider).download(
+            token: auth.token!,
+            path: '/api/predictions/${widget.referenceId}/pdf/',
+            fileName: 'dermacheckerbd_${widget.referenceId}.pdf',
+          );
+      if (mounted) {
+        setState(() => _downloading = false);
+        context.openPdf(path, 'Prediction ${widget.referenceId}');
+      }
+    } on ApiException catch (e) {
+      setState(() => _downloading = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.userMessage)),
+        );
+      }
+    }
+  }
+
+  Future<void> _delete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this prediction?'),
+        content: const Text(
+            'The saved image and record will be permanently removed from your history.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: DcColors.danger),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final auth = ref.read(authProvider);
+    setState(() => _deleting = true);
+    try {
+      await ref.read(predictionServiceProvider).delete(
+            token: auth.token!,
+            referenceId: widget.referenceId,
+          );
+      if (mounted) context.go(Routes.history);
+    } on ApiException catch (e) {
+      setState(() => _deleting = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.userMessage)),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_error != null || _record == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(_error ?? 'Prediction not found.',
+                style: DcType.small(color: DcColors.danger),
+                textAlign: TextAlign.center),
+          ),
+        ),
+      );
+    }
+    final r = _record!;
+
+    return Scaffold(
+      backgroundColor: DcColors.reportCanvas,
+      appBar: AppBar(
+        backgroundColor: DcColors.reportCanvas,
+        title: Text('Prediction ${r.referenceId}',
+            style: DcType.h5(color: DcColors.reportInk)),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Eyebrow + meta + toolbar.
+            Text('SAVED ANALYSIS · SINGLE IMAGE',
+                style: DcType.eyebrow(color: DcColors.reportTeal, size: 11)),
+            const SizedBox(height: 6),
+            Text('Prediction result', style: DcType.h1(color: DcColors.reportInk)),
+            const SizedBox(height: 4),
+            Text(
+              'Reference ${r.referenceId} · ${Fmt.dateTime(r.createdAt)}',
+              style: DcType.xs(color: DcColors.reportMuted),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: DcButton.primary(
+                    label: _downloading ? 'Preparing…' : 'Download PDF',
+                    icon: Icons.picture_as_pdf_outlined,
+                    onPressed: _downloading ? null : _downloadPdf,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: DcButton(
+                    variant: 'outlineDanger',
+                    label: _deleting ? 'Deleting…' : 'Delete',
+                    icon: Icons.delete_outline_rounded,
+                    onPressed: _deleting ? null : _delete,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+
+            // Hero grid: image card + summary card.
+            _ReportCard(
+              heading: 'Analysis image',
+              chip: _qualityChip(r),
+              child: Column(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    constraints: const BoxConstraints(minHeight: 220),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEAF0EF),
+                      borderRadius: BorderRadius.circular(DcRadii.md),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: _recordImage(r),
+                  ),
+                  const SizedBox(height: 8),
+                  Text('Private analysis image',
+                      style: DcType.xs(color: DcColors.reportMuted)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            _SummaryCard(record: r),
+            const SizedBox(height: 14),
+
+            // Wrong-input warning (amber) if present.
+            if (r.wrongInputReport.warning.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF8ED),
+                    border: Border.all(color: const Color(0xFFF0D9BD)),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    r.wrongInputReport.warning,
+                    style: DcType.small(color: const Color(0xFF82572F)),
+                  ),
+                ),
+              ),
+
+            // Quality + reliability evidence grid.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _QualityCard(record: r),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: _ReliabilityCard(record: r),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+
+            // Important limitations.
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF3F1),
+                border: Border.all(color: const Color(0xFFF0C8C3)),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Important limitations',
+                      style: DcType.h5(color: const Color(0xFF7F302D))),
+                  const SizedBox(height: 6),
+                  Text(
+                    'This experimental research prototype is not a medical diagnostic tool. The model can be wrong even when confidence and stability are high.',
+                    style: DcType.small(color: const Color(0xFF76413E)),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Consult a qualified dermatologist for assessment. If a lesion is changing, bleeding, growing, or painful, do not delay professional care based on this result.',
+                    style: DcType.small(color: const Color(0xFF76413E)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+
+            // Bottom actions.
+            Text('Next steps', style: DcType.h5(color: DcColors.reportInk)),
+            const SizedBox(height: 10),
+            DcButton.primary(
+              label: 'Analyze another image',
+              icon: Icons.center_focus_strong_outlined,
+              expanded: true,
+              onPressed: () => context.go(Routes.scan),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: DcButton.outline(
+                    label: 'Disease details',
+                    icon: Icons.menu_book_outlined,
+                    onPressed: () =>
+                        context.push('/library/${r.predictedClass}'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: DcButton.outline(
+                    label: 'Reliability',
+                    icon: Icons.show_chart,
+                    onPressed: () => context.push(Routes.reliability),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            DcButton.outline(
+              label: 'Compare images',
+              icon: Icons.layers_outlined,
+              expanded: true,
+              onPressed: () => context.push(Routes.multiImage),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _recordImage(PredictionRecord r) {
+    final auth = ref.read(authProvider);
+    if (r.imageUrl.isEmpty) return const SizedBox.shrink();
+    final url = absolutizeUrl(r.imageUrl, ref.read(apiClientProvider).dio.options.baseUrl);
+    if (url.startsWith('http')) {
+      return Image.network(
+        url,
+        fit: BoxFit.cover,
+        headers: {'Authorization': 'Token ${auth.token}'},
+        errorBuilder: (_, __, ___) => Container(
+          color: DcColors.reportInk,
+          alignment: Alignment.center,
+          child: const Icon(Icons.image_not_supported_outlined,
+              color: Colors.white38, size: 36),
+        ),
+      );
+    }
+    return const SizedBox.shrink();
+  }
+
+  Widget? _qualityChip(PredictionRecord r) {
+    if (r.qualityReport.isEmpty) return null;
+    final q = r.qualityReport;
+    return _ReportChip(
+      label: q.suitable
+          ? 'QUALITY ${q.overallScore.round()} · SUITABLE'
+          : 'QUALITY ${q.overallScore.round()} · CHECK',
+      color: q.suitable ? DcColors.reportChipPass : DcColors.reportChipCaution,
+      bg: q.suitable ? DcColors.reportChipPassBg : DcColors.reportWarningSoft,
+    );
+  }
+}
+
+// ------------------------------------------------------------- report cards
+
+class _ReportCard extends StatelessWidget {
+  const _ReportCard({required this.heading, required this.child, this.chip});
+
+  final String heading;
+  final Widget child;
+  final Widget? chip;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(DcRadii.md),
+        border: Border.all(color: DcColors.reportLine),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0B173447), offset: Offset(0, 5), blurRadius: 20),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  heading,
+                  style: DcType.h5(color: DcColors.reportInk),
+                ),
+              ),
+              if (chip != null) chip!,
+            ],
+          ),
+          const SizedBox(height: 4),
+          Container(height: 1, color: DcColors.reportLine, margin: const EdgeInsets.only(bottom: 12)),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _ReportChip extends StatelessWidget {
+  const _ReportChip({required this.label, required this.color, required this.bg});
+
+  final String label;
+  final Color color;
+  final Color bg;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontFamily: DcType.bodyFamily,
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.5,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.record});
+
+  final PredictionRecord record;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = record;
+    final isLowConfidence = r.confidence < 0.5;
+    final isMalignant = r.category == 'malignant' || r.category == 'pre malignant';
+    final probs = kOrderedProbabilities(r);
+
+    return _ReportCard(
+      heading: 'Prediction',
+      chip: CategoryChip(category: r.category),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            r.predictedClass.toUpperCase(),
+            style: DcType.heading(30,
+                weight: FontWeight.w700,
+                color: DcColors.reportInk,
+                letterSpacing: -0.06),
+          ),
+          Text(
+            r.predictedName,
+            style: DcType.h4(color: DcColors.reportInk),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                Fmt.confidencePct(r.confidence),
+                style: TextStyle(
+                  fontFamily: DcType.monoFamily,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                  color: DcColors.reportTealDark,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Text(
+                  'MODEL CONFIDENCE',
+                  style: DcType.xs(
+                    color: DcColors.reportMuted,
+                    weight: FontWeight.w800,
+                  ).copyWith(fontSize: 9.5, letterSpacing: 0.8),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3F8F7),
+              border: const Border(
+                left: BorderSide(color: Color(0xFF87B9B2), width: 3),
+              ),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(
+              'Confidence is the model\u2019s softmax probability — a stability signal, not a correctness score.',
+              style: DcType.xs(color: const Color(0xFF536D78), size: 11.5),
+            ),
+          ),
+          if (isLowConfidence) ...[
+            const SizedBox(height: 10),
+            MedicalDisclaimer(
+              variant: MedicalDisclaimerVariant.confidence,
+              boldPrefix: 'Low confidence:',
+              text:
+                  'this prediction is uncertain. Consider a clearer photo or professional review.',
+            ),
+          ],
+          if (isMalignant) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF3F1),
+                border: Border.all(color: const Color(0xFFF0C8C3)),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Text(
+                'Professional review recommended — this class is in the malignant / pre-malignant group.',
+                style: DcType.small(color: const Color(0xFF7F302D),
+                    weight: FontWeight.w600),
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Text('Seven-class probabilities',
+              style: DcType.body(size: 14, weight: FontWeight.w700,
+                  color: DcColors.reportInk)),
+          const SizedBox(height: 6),
+          for (var i = 0; i < probs.length; i++)
+            ProbabilityRow(
+              code: probs[i].key,
+              name: kHamClassNames[probs[i].key] ?? probs[i].key,
+              value: probs[i].value,
+              isTop: i == 0,
+            ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 210,
+            child: PieChart(
+              PieChartData(
+                sectionsSpace: 2,
+                centerSpaceRadius: 55,
+                sections: probs
+                    .map(
+                      (e) => PieChartSectionData(
+                        value: e.value <= 0 ? 0.005 : e.value,
+                        color: kClassChartColors[e.key] ?? DcColors.primary,
+                        radius: 34,
+                        showTitle: false,
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            children: [
+              for (final p in probs)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: kClassChartColors[p.key] ?? DcColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '${p.key.toUpperCase()} ${(p.value * 100).toStringAsFixed(1)}%',
+                      style: DcType.xs(color: DcColors.reportInk, size: 10.5),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'backend: ${record.backend}',
+            style: DcType.xs(color: const Color(0xFF829198), size: 11),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QualityCard extends StatelessWidget {
+  const _QualityCard({required this.record});
+
+  final PredictionRecord record;
+
+  @override
+  Widget build(BuildContext context) {
+    final q = record.qualityReport;
+    if (q.isEmpty) {
+      return _ReportCard(
+        heading: 'Image quality',
+        child: Text('No quality report was produced for this image.',
+            style: DcType.xs(color: DcColors.reportMuted)),
+      );
+    }
+    return _ReportCard(
+      heading: 'Image quality',
+      chip: _ReportChip(
+        label: q.suitable ? 'SUITABLE' : 'CAUTION',
+        color: q.suitable ? DcColors.reportChipPass : DcColors.reportChipCaution,
+        bg: q.suitable ? DcColors.reportChipPassBg : DcColors.reportWarningSoft,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              QualityGauge(score: q.overallScore, pass: q.suitable),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  q.suitable
+                      ? 'The image passed the quality checks.'
+                      : 'Some checks failed — see the suggestions below.',
+                  style: DcType.small(color: DcColors.reportInkSoft),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          for (final check in q.checks)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  QualityCheckIcon(passed: check.passed),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(check.label,
+                            style: DcType.xs(
+                                color: DcColors.reportInk,
+                                weight: FontWeight.w700,
+                                size: 11.5)),
+                        Text(check.message,
+                            style: DcType.xs(
+                                color: DcColors.reportMuted, size: 10.5)),
+                        if (check.suggestion.isNotEmpty)
+                          Text(check.suggestion,
+                              style: DcType.xs(
+                                  color: DcColors.reportWarning, size: 10.5)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 6),
+          Text(
+            'This score is a heuristic, not a medical suitability certificate.',
+            style: DcType.xs(color: DcColors.reportMuted, size: 10.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReliabilityCard extends StatelessWidget {
+  const _ReliabilityCard({required this.record});
+
+  final PredictionRecord record;
+
+  @override
+  Widget build(BuildContext context) {
+    final rel = record.reliabilityReport;
+    if (rel.isEmpty) {
+      return _ReportCard(
+        heading: 'Prediction stability',
+        child: Text('No stability report was produced for this image.',
+            style: DcType.xs(color: DcColors.reportMuted)),
+      );
+    }
+    return _ReportCard(
+      heading: 'Prediction stability',
+      chip: _ReportChip(
+        label: rel.stable ? 'STABLE' : 'UNSTABLE',
+        color: rel.stable ? DcColors.reportChipPass : DcColors.reportChipCaution,
+        bg: rel.stable ? DcColors.reportChipPassBg : DcColors.reportWarningSoft,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${rel.agreementPct.toStringAsFixed(0)}%',
+            style: TextStyle(
+              fontFamily: DcType.monoFamily,
+              fontSize: 26,
+              fontWeight: FontWeight.w600,
+              color: DcColors.reportTealDark,
+            ),
+          ),
+          const SizedBox(height: 6),
+          ConfidenceBar(
+            value: rel.agreementPct,
+            height: 6,
+            trackColor: DcColors.reportTrack,
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _StatTile(
+                    label: 'Original confidence',
+                    value: Fmt.confidencePct(rel.original.confidence)),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _StatTile(
+                    label: 'Variants tested',
+                    value: '${rel.variants.length}'),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _StatTile(
+                    label: 'Class changes',
+                    value: '${rel.flippedClasses.length}'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (rel.flippedClasses.isEmpty)
+            Text(
+              'The top class stayed consistent across all mild transforms.',
+              style: DcType.xs(color: DcColors.reportMuted, size: 11),
+            )
+          else
+            for (final flip in rel.flippedClasses)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Text(
+                  '${flip.transform} → ${flip.className.toUpperCase()}',
+                  style: DcType.xs(color: DcColors.reportWarning, size: 11),
+                ),
+              ),
+          const SizedBox(height: 6),
+          Text(
+            'Agreement describes model stability, not accuracy or medical correctness.',
+            style: DcType.xs(color: DcColors.reportMuted, size: 10.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7FAF9),
+        border: Border.all(color: DcColors.reportLine),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontFamily: DcType.monoFamily,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: DcColors.reportInk,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: DcType.xs(color: DcColors.reportMuted, size: 9.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Probabilities sorted desc (ties keep canonical class order).
+List<MapEntry<String, double>> kOrderedProbabilities(PredictionRecord r) {
+  final entries = <MapEntry<String, double>>[];
+  for (final c in kClassOrder) {
+    entries.add(MapEntry(c, r.probabilities[c] ?? 0));
+  }
+  entries.sort((a, b) => b.value.compareTo(a.value));
+  return entries;
+}
+
+const kClassOrder = [
+  'akiec',
+  'bcc',
+  'bkl',
+  'df',
+  'mel',
+  'nv',
+  'vasc',
+];
