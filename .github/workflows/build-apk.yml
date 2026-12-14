@@ -23,6 +23,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
@@ -59,6 +60,11 @@ jobs:
           flutter build apk --release \
             --dart-define-from-file=.env
 
+      - name: Rename release APK
+        run: |
+          mv build/app/outputs/flutter-apk/app-release.apk \
+             build/app/outputs/flutter-apk/dermacheckerbd.apk
+
       - name: Build debug APK
         run: |
           flutter build apk --debug \
@@ -67,8 +73,8 @@ jobs:
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: DermaCheckerBD-APK-release
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: dermacheckerbd
+          path: build/app/outputs/flutter-apk/dermacheckerbd.apk
           retention-days: 14
 
       - name: Upload debug APK
