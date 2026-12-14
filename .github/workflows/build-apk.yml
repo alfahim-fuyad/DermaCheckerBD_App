@@ -15,28 +15,34 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Checkout source code
       - name: Checkout
         uses: actions/checkout@v7
 
+      # 2. Setup Java 21 (fix Android Lint compatibility issue)
       - name: Setup Java
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
           cache: gradle
 
+      # 3. Setup Android SDK
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
+      # 4. Setup Flutter
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
+      # 5. Install Flutter dependencies
       - name: Install dependencies
         run: flutter pub get
 
+      # 6. Create environment configuration
       - name: Create build configuration
         env:
           DC_BASE_URL: ${{ secrets.DC_BASE_URL }}
@@ -49,37 +55,45 @@ jobs:
 
           echo "Build configuration created."
 
+      # 7. Generate launcher icons
       - name: Regenerate launcher icons
         run: |
           dart run flutter_launcher_icons
           git diff --exit-code -- android/app/src/main/res || \
             echo "::warning::Launcher icons were regenerated."
 
+      # 8. Build release APK
       - name: Build release APK
         run: |
           flutter build apk --release \
             --dart-define-from-file=.env
 
+      # 9. Rename release APK
       - name: Rename release APK
         run: |
           mv build/app/outputs/flutter-apk/app-release.apk \
              build/app/outputs/flutter-apk/dermacheckerbd.apk
 
+      # 10. Build debug APK
       - name: Build debug APK
         run: |
           flutter build apk --debug \
             --dart-define-from-file=.env
 
+      # 11. Upload release APK
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
           name: dermacheckerbd
           path: build/app/outputs/flutter-apk/dermacheckerbd.apk
+          if-no-files-found: error
           retention-days: 14
 
+      # 12. Upload debug APK
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: DermaCheckerBD-APK-debug
           path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
           retention-days: 14
