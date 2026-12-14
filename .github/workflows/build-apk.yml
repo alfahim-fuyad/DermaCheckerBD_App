@@ -7,22 +7,25 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -33,13 +36,23 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # Verify the DermaCheckerBD launcher icons are in sync with
-      # assets/images/dermacheckerbd-logo.png and flutter_launcher_icons config.
-      - name: Regenerate launcher icons (idempotent check)
+      - name: Create build configuration
+        env:
+          DC_BASE_URL: ${{ secrets.DC_BASE_URL }}
+          DC_EXT_API_URL: ${{ secrets.DC_EXT_API_URL }}
+        run: |
+          BASE_URL="${DC_BASE_URL:-https://dermacheckerbd.hostless.app}"
+
+          printf 'DC_BASE_URL=%s\nDC_EXT_API_URL=%s\n' \
+            "$BASE_URL" "$DC_EXT_API_URL" > .env
+
+          echo "Build configuration created."
+
+      - name: Regenerate launcher icons
         run: |
           dart run flutter_launcher_icons
           git diff --exit-code -- android/app/src/main/res || \
-            echo "::warning::Launcher icons were out of date and have been regenerated (not committed)."
+            echo "::warning::Launcher icons were regenerated."
 
       - name: Build release APK
         run: |
@@ -56,9 +69,11 @@ jobs:
         with:
           name: DermaCheckerBD-APK-release
           path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: DermaCheckerBD-APK-debug
           path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
