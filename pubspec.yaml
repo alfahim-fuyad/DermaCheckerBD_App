@@ -54,6 +54,19 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
 
+  # Generates the Android launcher icons (all densities + adaptive) from the
+  # official DermaCheckerBD logo. Run: `dart run flutter_launcher_icons`.
+  flutter_launcher_icons: ^0.14.4
+
+# Launcher icon generation config (official logo, white background).
+flutter_launcher_icons:
+  image_path: "assets/images/dermacheckerbd-logo.png"
+  android: "ic_launcher"
+  min_sdk_android: 21
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/images/dermacheckerbd-logo.png"
+  adaptive_icon_monochrome: "assets/icons/dermacheckerbd-adaptive-monochrome.png"
+
 flutter:
   uses-material-design: true
 

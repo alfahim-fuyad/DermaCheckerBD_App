@@ -130,7 +130,14 @@ flutter build apk --release          # needs signing config (below)
 flutter build appbundle --release    # Play Store AAB
 ```
 
-Backend base URL (defaults to the production site):
+Backend base URL — configure via the committed `.env` file (defaults to the
+production site; see `.env.example` for all keys):
+
+```bash
+flutter build apk --release --dart-define-from-file=.env
+```
+
+Or override per invocation with plain `--dart-define` (wins over `.env`):
 
 ```bash
 flutter build apk --release \

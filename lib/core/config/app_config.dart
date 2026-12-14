@@ -1,10 +1,11 @@
 /// Central, configurable app configuration.
 ///
-/// Base URLs are injected at build time via `--dart-define`; they always
-/// default to the production DermaCheckerBD backend so the app talks to the
-/// EXISTING backend (never a rebuilt one):
+/// Base URLs are injected at build time — they always default to the
+/// production DermaCheckerBD backend so the app talks to the EXISTING backend
+/// (never a rebuilt one):
 ///
-/// flutter build apk --dart-define=DC_BASE_URL=https://dermacheckerbd.hostless.app
+/// flutter build apk --dart-define-from-file=.env
+/// (or) flutter build apk --dart-define=DC_BASE_URL=https://dermacheckerbd.hostless.app
 library;
 
 class AppConfig {
