@@ -16,11 +16,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Checkout Repository
+      # 1. Checkout
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # 2. Setup Java
+      # 2. Java
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -28,27 +28,85 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      # 3. Configure Android SDK
+      # 3. Configure Android SDK and sdkmanager
       - name: Configure Android SDK
         shell: bash
         run: |
-          set -e
+          set -euo pipefail
 
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 
-          test -d "$ANDROID_HOME"
-
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
-
-          if [ ! -x "$ANDROID_HOME/platform-tools/adb" ]; then
-            sdkmanager --install "platform-tools"
+          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+            echo "::error::Android SDK directory not found."
+            exit 1
           fi
 
-          "$ANDROID_HOME/platform-tools/adb" version
-          sdkmanager --version
+          echo "ANDROID_HOME=$SDK"
+          echo "ANDROID_SDK_ROOT=$SDK"
+
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+
+          # Find sdkmanager
+          SDKMANAGER=""
+
+          for candidate in \
+            "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+            "$SDK/cmdline-tools/bin/sdkmanager" \
+            "$SDK/tools/bin/sdkmanager"; do
+
+            if [ -x "$candidate" ]; then
+              SDKMANAGER="$candidate"
+              break
+            fi
+          done
+
+          # Search other installed command-line tool versions
+          if [ -z "$SDKMANAGER" ] && [ -d "$SDK/cmdline-tools" ]; then
+            SDKMANAGER=$(find "$SDK/cmdline-tools" \
+              -type f -name sdkmanager -perm /111 \
+              2>/dev/null | head -n 1 || true)
+          fi
+
+          # Install command-line tools if missing
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Installing Android command-line tools..."
+
+            mkdir -p "$SDK/cmdline-tools"
+
+            cd /tmp
+
+            curl -fL \
+              https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
+              -o android-command-tools.zip
+
+            mkdir -p "$SDK/cmdline-tools/latest"
+
+            unzip -q android-command-tools.zip -d /tmp/android-cli
+
+            cp -a /tmp/android-cli/cmdline-tools/. \
+              "$SDK/cmdline-tools/latest/"
+
+            SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          fi
+
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager installation failed."
+            exit 1
+          fi
+
+          echo "SDKMANAGER=$SDKMANAGER"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+
+          # Verify ADB
+          "$SDK/platform-tools/adb" version
+
+          # Verify SDK Manager
+          "$SDKMANAGER" --version
+
+          # Accept licenses
+          yes | "$SDKMANAGER" --licenses || true
+
+          echo "Android SDK configured successfully."
 
       # 4. Setup Flutter
       - name: Setup Flutter
@@ -61,16 +119,16 @@ jobs:
       - name: Flutter Doctor
         run: flutter doctor -v
 
-      # 6. Accept Android Licenses
-      - name: Accept Android Licenses
+      # 6. Android Licenses
+      - name: Accept Flutter Android Licenses
         run: |
           yes | flutter doctor --android-licenses || true
 
-      # 7. Install Dependencies
+      # 7. Dependencies
       - name: Install Dependencies
         run: flutter pub get
 
-      # 8. Prepare Build Configuration
+      # 8. Build Configuration
       - name: Prepare Build Configuration
         env:
           DC_BASE_URL: ${{ vars.DC_BASE_URL }}
@@ -84,17 +142,14 @@ jobs:
           config = {
               "DC_BASE_URL": os.environ.get("DC_BASE_URL")
                   or "https://dermacheckerbd.hostless.app",
-
-              "DC_EXT_API_URL": os.environ.get("DC_EXT_API_URL")
-                  or "",
-
+              "DC_EXT_API_URL": os.environ.get("DC_EXT_API_URL") or "",
               "DC_GOOGLE_WEB_CLIENT_ID": os.environ.get(
                   "DC_GOOGLE_WEB_CLIENT_ID"
               ) or "",
           }
 
-          with open("build-config.json", "w") as file:
-              json.dump(config, file, indent=2)
+          with open("build-config.json", "w") as f:
+              json.dump(config, f, indent=2)
 
           print("Build configuration created.")
           PY
@@ -132,17 +187,16 @@ jobs:
               -storepass "$ANDROID_KEYSTORE_PASSWORD"
 
             echo "Release keystore restored."
-
           else
             echo "::error::Release signing secrets are missing."
             exit 1
           fi
 
-      # 10. Generate Launcher Icons
+      # 10. Launcher Icons
       - name: Generate Launcher Icons
         run: dart run flutter_launcher_icons
 
-      # 11. Analyze Flutter Code
+      # 11. Analyze
       - name: Analyze Flutter Code
         run: flutter analyze --no-pub
 
@@ -159,32 +213,28 @@ jobs:
           mv build/app/outputs/flutter-apk/app-release.apk \
              build/app/outputs/flutter-apk/DermaCheckerBD-release.apk
 
-      # 14. Verify Release APK
-      - name: Verify Release APK
-        run: |
-          test -f build/app/outputs/flutter-apk/DermaCheckerBD-release.apk
-          ls -lh build/app/outputs/flutter-apk/DermaCheckerBD-release.apk
-
-      # 15. Build Debug APK
+      # 14. Build Debug APK
       - name: Build Debug APK
         run: |
           flutter build apk \
             --debug \
             --dart-define-from-file=build-config.json
 
-      # 16. Rename Debug APK
+      # 15. Rename Debug APK
       - name: Rename Debug APK
         run: |
           mv build/app/outputs/flutter-apk/app-debug.apk \
              build/app/outputs/flutter-apk/DermaCheckerBD-debug.apk
 
-      # 17. Verify Debug APK
-      - name: Verify Debug APK
+      # 16. Verify APKs
+      - name: Verify APK Files
         run: |
-          test -f build/app/outputs/flutter-apk/DermaCheckerBD-debug.apk
-          ls -lh build/app/outputs/flutter-apk/DermaCheckerBD-debug.apk
+          test -s build/app/outputs/flutter-apk/DermaCheckerBD-release.apk
+          test -s build/app/outputs/flutter-apk/DermaCheckerBD-debug.apk
 
-      # 18. Upload Release APK
+          ls -lh build/app/outputs/flutter-apk/
+
+      # 17. Upload Release APK
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
@@ -193,7 +243,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # 19. Upload Debug APK
+      # 18. Upload Debug APK
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
