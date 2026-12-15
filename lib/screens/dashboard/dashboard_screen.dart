@@ -16,6 +16,8 @@ import '../../core/utils/formatters.dart';
 import '../../models/app_models.dart';
 import '../../navigation/app_router.dart';
 import '../../providers/providers.dart';
+import '../../widgets/app_chrome.dart';
+import '../../widgets/app_drawer.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_cards.dart';
 import '../../widgets/dc_page.dart';
@@ -38,7 +40,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool silent = false}) async {
+    // Pull-to-refresh keeps the current cards on screen instead of
+    // flashing the full-screen spinner again.
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     final auth = ref.read(authProvider);
     if (!auth.isAuthed) {
       setState(() {
@@ -51,14 +61,26 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       final data = await ref.read(dashboardServiceProvider).load(
             token: auth.token!,
           );
+      if (!mounted) return;
       setState(() {
         _data = data;
         _loading = false;
         _error = null;
       });
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.userMessage;
+        _loading = false;
+      });
+    } catch (_) {
+      // Anything non-API (socket errors, parsing) — never leave the screen
+      // stuck on the spinner.
+      if (!mounted) return;
+      setState(() {
+        _error =
+            'Could not reach the DermaCheckerBD server. Check your '
+            'connection and try again.';
         _loading = false;
       });
     }
@@ -66,77 +88,107 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: DcAppBar(),
+      drawer: AppDrawer(current: Routes.dashboard),
+      body: _buildBody(context),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const DcLoading(label: 'Loading your dashboard…');
     }
     final data = _data;
     if (_error != null || data == null) {
-      return DcError(message: _error ?? 'Dashboard unavailable.', onRetry: _load);
+      return DcError(message: _error ?? 'Dashboard unavailable.', onRetry: () => _load());
     }
     final stats = data.stats;
+    final user = ref.watch(authProvider).user;
+    // Real derived stat: the 7-day activity the charts below already use.
+    final last7 =
+        data.dailyCounts.fold<int>(0, (sum, c) => sum + c.count);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AppBadge(label: 'Dashboard', icon: Icons.space_dashboard_outlined),
-          const SizedBox(height: 10),
-          Text(
-            'Welcome back, ${ref.read(authProvider).user?.username ?? ''}',
-            style: DcType.h1(),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Your skin analysis workspace — every number below is real data from your account.',
-            style: DcType.small(),
-          ),
-          const SizedBox(height: 16),
-          // 4 stat cards (2×2).
-          Row(
-            children: [
-              Expanded(
-                child: _StatCard(
-                  icon: Icons.center_focus_strong_outlined,
-                  value: '${stats.totalPredictions}',
-                  label: 'Total predictions',
-                  color: DcColors.primary,
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: RefreshIndicator(
+          onRefresh: () => _load(silent: true),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppBadge(label: 'Dashboard', icon: Icons.space_dashboard_outlined),
+                const SizedBox(height: 10),
+                Text(
+                  'Welcome back, ${user?.displayName ?? ''}',
+                  style: DcType.h1(),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _StatCard(
-                  icon: Icons.image_outlined,
-                  value: '${stats.totalPredictions}',
-                  label: 'Saved images',
-                  color: DcColors.secondary,
+                const SizedBox(height: 6),
+                Text(
+                  'Your skin analysis workspace — every number below is real data from your account.',
+                  style: DcType.small(),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _StatCard(
-                  icon: Icons.calendar_month_outlined,
-                  value: '${stats.trackedLesions}',
-                  label: 'Tracked lesions',
-                  color: DcColors.accent,
+                const SizedBox(height: 16),
+                // 4 stat cards (2×2) — all real values from GET /api/dashboard/.
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatCard(
+                        icon: Icons.center_focus_strong_outlined,
+                        value: '${stats.totalPredictions}',
+                        label: 'Total predictions',
+                        color: DcColors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _StatCard(
+                        icon: Icons.timeline_outlined,
+                        value: '$last7',
+                        label: 'Last 7 days',
+                        color: DcColors.secondary,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _StatCard(
-                  icon: Icons.picture_as_pdf_outlined,
-                  value: '${stats.reportsAvailable}',
-                  label: 'Reports available',
-                  color: DcColors.warning,
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatCard(
+                        icon: Icons.calendar_month_outlined,
+                        value: '${stats.trackedLesions}',
+                        label: 'Tracked lesions',
+                        color: DcColors.accent,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _StatCard(
+                        icon: Icons.picture_as_pdf_outlined,
+                        value: '${stats.reportsAvailable}',
+                        label: 'Reports available',
+                        color: DcColors.warning,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
+                const SizedBox(height: 20),
+                // Empty account: make the zero-state obvious and actionable.
+                if (stats.totalPredictions == 0) ...[
+                  const AppCard(
+                    child: EmptyState(
+                      icon: Icons.center_focus_strong_outlined,
+                      title: 'No skin analyses yet.',
+                      subtitle:
+                          'Run your first check to see your statistics, charts and reports here.',
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
 
           // Charts row.
           AppCard(
@@ -196,7 +248,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Quick actions.
+          // Quick actions — the three most-used destinations first.
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,6 +259,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   spacing: 10,
                   runSpacing: 10,
                   children: [
+                    DcButton.outline(
+                      label: 'AI Skin Assistant',
+                      icon: Icons.smart_toy_outlined,
+                      onPressed: () => context.go(Routes.assistant),
+                    ),
+                    DcButton.outline(
+                      label: 'Doctor Finder',
+                      icon: Icons.location_on_outlined,
+                      onPressed: () => context.push(Routes.doctors),
+                    ),
+                    DcButton.outline(
+                      label: 'Skin Health Tracker',
+                      icon: Icons.calendar_month_outlined,
+                      onPressed: () => context.push(Routes.tracker),
+                    ),
                     DcButton.primary(
                       label: 'Start a new scan',
                       icon: Icons.center_focus_strong_outlined,
@@ -223,19 +290,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       onPressed: () => context.push(Routes.reliability),
                     ),
                     DcButton.outline(
-                      label: 'Tracker',
-                      icon: Icons.calendar_month_outlined,
-                      onPressed: () => context.push(Routes.tracker),
-                    ),
-                    DcButton.outline(
                       label: 'Library',
                       icon: Icons.menu_book_outlined,
-                      onPressed: () => context.go(Routes.library),
-                    ),
-                    DcButton.outline(
-                      label: 'Doctors',
-                      icon: Icons.location_on_outlined,
-                      onPressed: () => context.push(Routes.doctors),
+                      onPressed: () => context.push(Routes.library),
                     ),
                   ],
                 ),
@@ -318,6 +375,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             ),
           ),
         ],
+            ),
+          ),
+        ),
       ),
     );
   }

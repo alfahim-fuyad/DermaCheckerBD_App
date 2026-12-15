@@ -25,6 +25,9 @@ import '../../widgets/dc_button.dart';
 import '../../widgets/dc_cards.dart';
 import '../../widgets/result_widgets.dart';
 import '../../widgets/dc_inputs.dart';
+import '../../widgets/app_chrome.dart';
+import '../../widgets/app_drawer.dart';
+import '../../navigation/app_router.dart';
 
 class DoctorsScreen extends ConsumerStatefulWidget {
   const DoctorsScreen({super.key});
@@ -150,7 +153,8 @@ class _DoctorsScreenState extends ConsumerState<DoctorsScreen> {
   Widget build(BuildContext context) {
     final result = _result;
     return Scaffold(
-      appBar: AppBar(title: const Text('Find nearby dermatologists & hospitals')),
+      drawer: AppDrawer(current: Routes.doctors),
+      appBar: AppBar(title: const Text('Find nearby dermatologists & hospitals'), actions: const [DcMenuButton()]),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

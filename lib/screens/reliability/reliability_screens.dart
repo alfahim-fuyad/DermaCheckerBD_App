@@ -29,6 +29,9 @@ import '../../widgets/dc_cards.dart';
 import '../../widgets/result_widgets.dart';
 import '../../widgets/upload_widgets.dart';
 import '../../widgets/image_picker_bridge.dart';
+import '../../widgets/app_chrome.dart';
+import '../../widgets/app_drawer.dart';
+import '../../navigation/app_router.dart';
 
 class ReliabilityCheckScreen extends ConsumerStatefulWidget {
   const ReliabilityCheckScreen({super.key});
@@ -91,7 +94,8 @@ class _ReliabilityCheckScreenState
     final report = _report;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('AI Reliability Check')),
+      drawer: AppDrawer(current: Routes.reliability),
+      appBar: AppBar(title: const Text('AI Reliability Check'), actions: const [DcMenuButton()]),
       body: Stack(
         children: [
           SingleChildScrollView(
@@ -405,7 +409,7 @@ class _ReliabilityDashboardScreenState
     }
     if (_error != null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Reliability dashboard')),
+        appBar: AppBar(title: const Text('Reliability dashboard'), actions: const [DcMenuButton()]),
         body: DcError(message: _error!, onRetry: _load),
       );
     }
@@ -427,7 +431,8 @@ class _ReliabilityDashboardScreenState
         .toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Reliability dashboard')),
+      drawer: AppDrawer(current: Routes.reliabilityDashboard),
+      appBar: AppBar(title: const Text('Reliability dashboard'), actions: const [DcMenuButton()]),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(

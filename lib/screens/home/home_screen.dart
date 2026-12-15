@@ -1,7 +1,7 @@
 /// Home — the website's home page reproduced 1:1 on mobile:
-/// hero (badge, gradient-accent title, lead, CTAs, privacy note, scan demo
-/// card) → capabilities → how-it-works → feature showcase → interactive
-/// preview → responsible AI → FAQ.
+/// hero (badge, gradient-accent title, lead, CTAs, privacy note) →
+/// five-slide animated feature carousel → capabilities → how-it-works →
+/// feature showcase → interactive preview → responsible AI → FAQ.
 library;
 
 import 'package:flutter/material.dart';
@@ -13,8 +13,8 @@ import '../../core/theme/app_typography.dart';
 import '../../navigation/app_router.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_cards.dart';
+import '../../widgets/home_carousel.dart';
 import '../../widgets/result_widgets.dart';
-import '../../widgets/scan_demo_card.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -349,14 +349,17 @@ class HomeScreen extends StatelessWidget {
               Expanded(
                 child: Text(
                   t('home.hero_privacy',
-                      'Privacy-respecting · Images are not sent to third-party LLMs by default'),
+                      'Privacy-respecting • Images are not sent to third-party LLMs by default'),
                   style: DcType.small(color: DcColors.textLight, weight: FontWeight.w500),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 18),
-          const ScanDemoCard(),
+          // Five-slide animated feature carousel (replaces the single
+          // scan-demo card): scan beam, quality check, analysis,
+          // multi-image comparison, tracking.
+          const HomeCarousel(),
         ],
       ),
     );

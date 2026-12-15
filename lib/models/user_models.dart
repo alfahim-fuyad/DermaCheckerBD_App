@@ -40,6 +40,7 @@ class DCUser {
     this.firstName = '',
     this.lastName = '',
     this.profile = const PatientProfile(),
+    this.isStaff = false,
   });
 
   final int id;
@@ -48,6 +49,14 @@ class DCUser {
   final String firstName;
   final String lastName;
   final PatientProfile profile;
+
+  /// Staff flag parsed from GET /api/auth/me/ (`is_staff` / `is_superuser` /
+  /// `role` — the website's authorized doctors and administrators). Defaults
+  /// to false when the backend omits it, which only hides the staff-only
+  /// Doctor Panel entries; it never grants any authority by itself.
+  final bool isStaff;
+
+  bool get isDoctorOrAdmin => isStaff;
 
   /// Display name: first + last, falling back to the username.
   String get displayName {
@@ -71,6 +80,7 @@ class DCUser {
     if (json is! Map) {
       return const DCUser(id: 0);
     }
+    final role = (json['role'] ?? '').toString().toLowerCase();
     return DCUser(
       id: (json['id'] ?? 0) as int,
       username: (json['username'] ?? '').toString(),
@@ -78,6 +88,11 @@ class DCUser {
       firstName: (json['first_name'] ?? '').toString(),
       lastName: (json['last_name'] ?? '').toString(),
       profile: PatientProfile.fromJson(json['profile']),
+      isStaff: json['is_staff'] == true ||
+          json['is_superuser'] == true ||
+          role == 'staff' ||
+          role == 'doctor' ||
+          role == 'admin',
     );
   }
 }

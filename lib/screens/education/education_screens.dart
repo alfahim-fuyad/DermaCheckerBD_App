@@ -18,6 +18,8 @@ import '../../widgets/dc_button.dart';
 import '../../widgets/dc_cards.dart';
 import '../../widgets/dc_page.dart';
 import '../../widgets/result_widgets.dart';
+import '../../widgets/app_chrome.dart';
+import '../../widgets/app_drawer.dart';
 
 // ------------------------------------------------------------------- index
 
@@ -58,7 +60,10 @@ class _EducationLibraryScreenState extends ConsumerState<EducationLibraryScreen>
   @override
   Widget build(BuildContext context) {
     final index = _index;
-    return _loading && index == null
+    return Scaffold(
+      drawer: AppDrawer(current: Routes.library),
+      appBar: AppBar(title: const Text('Skin Health Library')),
+      body: _loading && index == null
         ? const Center(child: CircularProgressIndicator())
         : _error != null
             ? DcError(message: _error!, onRetry: _load)
@@ -102,7 +107,8 @@ class _EducationLibraryScreenState extends ConsumerState<EducationLibraryScreen>
                     ),
                   ],
                 ),
-              );
+              ),
+    );
   }
 
   IconData _articleIcon(String icon) {
@@ -300,7 +306,8 @@ class _EducationClassScreenState extends ConsumerState<EducationClassScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(info.code.toUpperCase())),
+      drawer: AppDrawer(current: Routes.library),
+      appBar: AppBar(title: Text(info.code.toUpperCase()), actions: const [DcMenuButton()]),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -387,7 +394,7 @@ class _EducationClassScreenState extends ConsumerState<EducationClassScreen> {
               Expanded(
                 child: DcButton.outline(
                   label: 'সব ক্লাস',
-                  onPressed: () => context.go(Routes.library),
+                  onPressed: () => context.push(Routes.library),
                 ),
               ),
               const SizedBox(width: 10),

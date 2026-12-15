@@ -108,14 +108,34 @@ class _ChatbotFabState extends ConsumerState<ChatbotFab>
 }
 
 /// Full chat panel (bottom sheet, 88vh on mobile like the site).
-class ChatPanel extends ConsumerStatefulWidget {
+class ChatPanel extends StatelessWidget {
   const ChatPanel({super.key});
 
   @override
-  ConsumerState<ChatPanel> createState() => _ChatPanelState();
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: MediaQuery.of(context).size.height * 0.88,
+      child: const ChatView(),
+    );
+  }
 }
 
-class _ChatPanelState extends ConsumerState<ChatPanel> {
+/// The chat surface itself: gradient header, bubbles, typing dots, FAQ chips
+/// and input — the real /api/chat/ endpoints. Used by the bottom-sheet panel
+/// AND embedded (no header of its own) under the app bar in the Assistant
+/// navigation tab.
+class ChatView extends ConsumerStatefulWidget {
+  const ChatView({super.key, this.embedded = false});
+
+  /// Embedded mode: no gradient header of its own (the host screen provides
+  /// the top chrome) and full-height layout.
+  final bool embedded;
+
+  @override
+  ConsumerState<ChatView> createState() => _ChatViewState();
+}
+
+class _ChatViewState extends ConsumerState<ChatView> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final List<ChatMessage> _messages = [];
@@ -231,13 +251,11 @@ class _ChatPanelState extends ConsumerState<ChatPanel> {
   Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
     final t = (k, v) => T.of(context, k, v);
-    final height = MediaQuery.of(context).size.height * 0.88;
 
-    return SizedBox(
-      height: height,
-      child: Column(
-        children: [
-          // Header — teal gradient like chatbot.css.
+    final Widget list = Column(
+      children: [
+          // Header — teal gradient like chatbot.css (sheet mode only).
+          if (!widget.embedded)
           Container(
             padding: EdgeInsets.only(
               top: MediaQuery.of(context).padding.top + 10,
@@ -407,14 +425,18 @@ class _ChatPanelState extends ConsumerState<ChatPanel> {
                 ),
               ),
             ),
-          // Input row.
+          // Input row. Sheet mode pads by the keyboard inset itself; the
+          // embedded (Assistant tab) mode sits in a resizing Scaffold that
+          // already keeps the body above the keyboard.
           Container(
             color: Colors.white,
             padding: EdgeInsets.only(
               left: 14,
               right: 10,
               top: 8,
-              bottom: MediaQuery.of(context).viewInsets.bottom + 10,
+              bottom: widget.embedded
+                  ? 10
+                  : MediaQuery.of(context).viewInsets.bottom + 10,
             ),
             child: Row(
               children: [
@@ -457,7 +479,12 @@ class _ChatPanelState extends ConsumerState<ChatPanel> {
             ),
           ),
         ],
-      ),
+    );
+
+    if (widget.embedded) return list;
+    return SizedBox(
+      height: MediaQuery.of(context).size.height * 0.88,
+      child: list,
     );
   }
 

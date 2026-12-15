@@ -23,6 +23,8 @@ import '../../widgets/dc_inputs.dart';
 import '../../widgets/dc_page.dart';
 import '../../widgets/image_picker_bridge.dart';
 import '../../widgets/result_widgets.dart';
+import '../../widgets/app_chrome.dart';
+import '../../widgets/app_drawer.dart';
 
 // ------------------------------------------------------------------- index
 
@@ -88,6 +90,8 @@ class _TrackerIndexScreenState extends ConsumerState<TrackerIndexScreen> {
     final records = _records;
     return Scaffold(
       backgroundColor: Colors.transparent,
+      drawer: AppDrawer(current: Routes.tracker),
+      appBar: AppBar(actions: const [DcMenuButton()]),
       body: _loading && records == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(

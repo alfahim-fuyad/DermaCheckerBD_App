@@ -44,7 +44,9 @@ const List<_MenuItem> kFeatureMenuItems = [
 const String doctorsPanelStub = '/doctor-panel-stub';
 
 /// Top app bar — the site's navbar reproduced: white blur surface, bottom
-/// border, brand row, hamburger opening the menu panel.
+/// border, brand row, hamburger opening the navigation drawer (falls back
+/// to the legacy bottom-sheet menu panel when the host Scaffold has no
+/// drawer attached).
 class DcAppBar extends ConsumerWidget implements PreferredSizeWidget {
   const DcAppBar({super.key, this.title, this.showMenu = true, this.bottom});
 
@@ -93,6 +95,13 @@ class DcAppBar extends ConsumerWidget implements PreferredSizeWidget {
   }
 
   void _openMenu(BuildContext context) {
+    // Preferred: the Material 3 side drawer on the host Scaffold.
+    final scaffold = Scaffold.maybeOf(context);
+    if (scaffold?.hasDrawer ?? false) {
+      scaffold!.openDrawer();
+      return;
+    }
+    // Fallback: legacy bottom-sheet menu panel (no drawer attached).
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -270,14 +279,14 @@ class _DcMenuPanelState extends ConsumerState<DcMenuPanel> {
                     // EN / বাংলা toggle — same style as the site.
                     Row(
                       children: [
-                        _LangPill(
+                        DcLangPill(
                           label: 'EN',
                           selected: lang == AppLanguage.en,
                           onTap: () =>
                               ref.read(localeProvider.notifier).set(AppLanguage.en),
                         ),
                         const SizedBox(width: 8),
-                        _LangPill(
+                        DcLangPill(
                           label: 'বাংলা',
                           selected: lang == AppLanguage.bn,
                           onTap: () =>
@@ -306,8 +315,11 @@ class _DcMenuPanelState extends ConsumerState<DcMenuPanel> {
   }
 }
 
-class _LangPill extends StatelessWidget {
-  const _LangPill({
+/// Language toggle pill (EN / বাংলা) — shared by the drawer and the
+/// legacy menu panel; styled like the website.
+class DcLangPill extends StatelessWidget {
+  const DcLangPill({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,
@@ -347,9 +359,10 @@ class _LangPill extends StatelessWidget {
   }
 }
 
-/// THE five-item fixed bottom navigation (Home · Scan · History · Library ·
-/// Profile) — the app's only intentional design addition, styled from the
-/// website tokens: white bar, top border, green active state + indicator.
+/// THE five-item fixed bottom navigation (Home · Analyze · History ·
+/// Assistant · Profile) — the app's only intentional design addition,
+/// styled from the website tokens: white bar, top border, green active
+/// state + indicator. Everything else lives in the hamburger drawer.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({super.key, required this.currentIndex, required this.onTap});
 
@@ -358,9 +371,10 @@ class AppBottomNav extends StatelessWidget {
 
   static const List<_NavItem> _items = [
     _NavItem('হোম', 'Home', Icons.home_rounded, Routes.home),
-    _NavItem('স্ক্যান', 'Scan', Icons.photo_camera_rounded, Routes.scan),
+    _NavItem('বিশ্লেষণ', 'Analyze', Icons.photo_camera_rounded, Routes.scan),
     _NavItem('হিস্ট্রি', 'History', Icons.history_rounded, Routes.history),
-    _NavItem('লাইব্রেরি', 'Library', Icons.menu_book_rounded, Routes.library),
+    _NavItem(
+        'সহকারী', 'Assistant', Icons.chat_bubble_rounded, Routes.assistant),
     _NavItem('প্রোফাইল', 'Profile', Icons.person_rounded, Routes.profile),
   ];
 
@@ -458,6 +472,35 @@ class _NavItemTile extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Three-line hamburger button for screens that use a plain AppBar with a
+/// back button — opens the host Scaffold's AppDrawer (DcAppBar already has
+/// its own menu action). Back and drawer coexist on pushed feature pages.
+class DcMenuButton extends StatelessWidget {
+  const DcMenuButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 12),
+      child: SizedBox(
+        width: 40,
+        height: 40,
+        child: IconButton.outlined(
+          onPressed: () => Scaffold.maybeOf(context)?.openDrawer(),
+          icon: const Icon(Icons.menu, size: 22),
+          tooltip: 'Menu',
+          style: IconButton.styleFrom(
+            side: const BorderSide(color: DcColors.border),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        ),
       ),
     );
   }

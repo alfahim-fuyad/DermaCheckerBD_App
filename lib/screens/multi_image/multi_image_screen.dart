@@ -18,6 +18,9 @@ import '../../widgets/dc_button.dart';
 import '../../widgets/dc_cards.dart';
 import '../../widgets/result_widgets.dart';
 import '../../widgets/image_picker_bridge.dart';
+import '../../widgets/app_chrome.dart';
+import '../../widgets/app_drawer.dart';
+import '../../navigation/app_router.dart';
 
 class MultiImageScreen extends ConsumerStatefulWidget {
   const MultiImageScreen({super.key});
@@ -80,7 +83,8 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
     final report = _report;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Multi-Image Comparison')),
+      drawer: AppDrawer(current: Routes.multiImage),
+      appBar: AppBar(title: const Text('Multi-Image Comparison'), actions: const [DcMenuButton()]),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(

@@ -15,6 +15,9 @@ import '../../providers/providers.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_cards.dart';
 import '../../widgets/result_widgets.dart';
+import '../../widgets/app_chrome.dart';
+import '../../widgets/app_drawer.dart';
+import '../../navigation/app_router.dart';
 
 class QuestionnaireScreen extends ConsumerStatefulWidget {
   const QuestionnaireScreen({super.key});
@@ -77,7 +80,8 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
     final unanswered = _answers.length;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Warning Signs Checker')),
+      drawer: AppDrawer(current: Routes.warningSigns),
+      appBar: AppBar(title: const Text('Warning Signs Checker'), actions: const [DcMenuButton()]),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

@@ -14,6 +14,8 @@ import '../../core/theme/app_typography.dart';
 import '../../navigation/app_router.dart';
 import '../../widgets/dc_cards.dart';
 import '../../widgets/result_widgets.dart';
+import '../../widgets/app_chrome.dart';
+import '../../widgets/app_drawer.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -22,7 +24,8 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lang = ref.watch(localeProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      drawer: AppDrawer(current: Routes.settings),
+      appBar: AppBar(title: const Text('Settings'), actions: const [DcMenuButton()]),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

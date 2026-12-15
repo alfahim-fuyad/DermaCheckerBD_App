@@ -14,6 +14,8 @@ import '../../navigation/app_router.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_cards.dart';
 import '../../widgets/result_widgets.dart';
+import '../../widgets/app_chrome.dart';
+import '../../widgets/app_drawer.dart';
 
 // ------------------------------------------------------------------- about
 
@@ -23,7 +25,8 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('About')),
+      drawer: AppDrawer(current: Routes.about),
+      appBar: AppBar(title: const Text('About'), actions: const [DcMenuButton()]),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -178,7 +181,8 @@ class PrivacyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Privacy & Disclaimer')),
+      drawer: AppDrawer(current: Routes.privacy),
+      appBar: AppBar(title: const Text('Privacy & Disclaimer'), actions: const [DcMenuButton()]),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

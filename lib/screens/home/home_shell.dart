@@ -1,5 +1,7 @@
-/// HomeShell: the main-app scaffold — navbar replica on top, five-item
-/// fixed bottom navigation below, chatbot FAB overlay. Auth/onboarding
+/// HomeShell: the main-app scaffold — navbar replica on top with the
+/// hamburger opening the Material 3 navigation drawer, five-item fixed
+/// bottom navigation below, chatbot FAB overlay (hidden on the Assistant
+/// tab, where the chat is already the page content). Auth/onboarding
 /// screens are outside this shell (per requirement).
 library;
 
@@ -10,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme/app_typography.dart';
 import '../../navigation/app_router.dart';
 import '../../widgets/app_chrome.dart';
+import '../../widgets/app_drawer.dart';
 import '../../widgets/brand.dart';
 import '../../providers/providers.dart';
 import '../../widgets/dc_cards.dart';
@@ -20,8 +23,18 @@ class HomeShell extends ConsumerWidget {
 
   final StatefulNavigationShell shell;
 
+  /// Branch index → route, used to highlight the current page in the drawer.
+  static const List<String> _branchRoutes = [
+    Routes.home,
+    Routes.scan,
+    Routes.history,
+    Routes.assistant,
+    Routes.profile,
+  ];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final onAssistant = shell.currentIndex == 3;
     return Scaffold(
       appBar: DcAppBar(
         title: GestureDetector(
@@ -29,14 +42,16 @@ class HomeShell extends ConsumerWidget {
           child: const DcBrandRowInline(),
         ),
       ),
+      drawer: AppDrawer(current: _branchRoutes[shell.currentIndex]),
       body: Stack(
         children: [
           Positioned.fill(child: shell),
-          const Positioned(
-            right: 16,
-            bottom: 90,
-            child: ChatbotFab(),
-          ),
+          if (!onAssistant)
+            const Positioned(
+              right: 16,
+              bottom: 90,
+              child: ChatbotFab(),
+            ),
         ],
       ),
       bottomNavigationBar: AppBottomNav(

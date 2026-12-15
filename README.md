@@ -33,10 +33,11 @@ No WebView, no wrapper, no second backend, no invented endpoints.
 | Skin Health Library (7 classes + articles, Bengali content) | ✅ | `/api/education/…` |
 | Warning Signs Checker (ABCDE + ugly duckling) | ✅ | `POST /api/questionnaire/` |
 | Nearby Doctors (GPS + manual geocode, radius, OSM map, results) | ✅ | `/api/doctors/search|geocode/` (server-side Geoapify key) |
-| Floating chatbot (FAB + panel, FAQ chips, typing dots, history, clear) | ✅ | `/api/chat/…` (provider cascade stays server-side) |
+| Floating chatbot (FAB + panel, FAQ chips, typing dots, history, clear) + dedicated **Assistant tab** and drawer entry | ✅ | `/api/chat/…` (Gemini→Groq→OpenRouter cascade stays server-side) |
 | Profile (avatar initials, chips, quick stats, details grid, edit) | ✅ | `PUT /api/auth/me/` |
 | Settings, About, Privacy, How-It-Works, Photo Guide, PDF viewer | ✅ | static + extension |
-| **Five-item fixed bottom nav** (Home · Scan · History · Library · Profile) | ✅ | the app's single intentional design addition |
+| **Five-item fixed bottom nav** (Home · Analyze · History · Assistant · Profile) | ✅ | the app's single intentional design addition |
+| **Material 3 hamburger drawer** (Home, How It Works, Features ▼ expandable, About, AI Skin Assistant, Dashboard, Profile, Sign Out; role-gated Doctor Panel) | ✅ | every main screen, current page highlighted |
 | EN / বাংলা toggle (905 site translations bundled) | ✅ | client-side, same dictionaries as the website |
 
 ### Known gaps (honest list)

@@ -22,6 +22,8 @@ import '../../widgets/dc_button.dart';
 import '../../widgets/dc_cards.dart';
 import '../../widgets/image_picker_bridge.dart';
 import '../../widgets/result_widgets.dart';
+import '../../widgets/app_chrome.dart';
+import '../../widgets/app_drawer.dart';
 
 class PhotoGuideScreen extends ConsumerStatefulWidget {
   const PhotoGuideScreen({super.key});
@@ -84,7 +86,8 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
     final report = _report;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Image quality checker')),
+      drawer: AppDrawer(current: Routes.photoGuide),
+      appBar: AppBar(title: const Text('Image quality checker'), actions: const [DcMenuButton()]),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

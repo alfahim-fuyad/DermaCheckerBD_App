@@ -1,8 +1,9 @@
 /// GoRouter configuration.
 ///
-/// Shell route = the five-item fixed bottom navigation (Home, Scan, History,
-/// Library, Profile) shown throughout the main app. Auth/onboarding screens
-/// hide the navigation bar.
+/// Shell route = the five-item fixed bottom navigation (Home, Analyze
+/// (scan), History, Assistant (chatbot), Profile) shown throughout the main
+/// app, plus the Material 3 hamburger drawer on every main screen.
+/// Auth/onboarding screens hide the navigation bar.
 library;
 
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import '../providers/providers.dart';
 import '../screens/auth/forgot_password_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/signup_screen.dart';
+import '../screens/chat/assistant_screen.dart';
 import '../screens/core/about_privacy_screens.dart';
 import '../screens/core/how_it_works_screen.dart';
 import '../screens/dashboard/dashboard_screen.dart';
@@ -46,6 +48,7 @@ class Routes {
   static const home = '/home';
   static const scan = '/scan';
   static const history = '/history';
+  static const assistant = '/assistant';
   static const library = '/library';
   static const profile = '/profile';
   static const result = '/result/:referenceId';
@@ -142,10 +145,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               builder: (context, state) => const HistoryScreen(),
             ),
           ]),
+          // AI Skin Assistant — the chatbot as a proper navigation tab
+          // (also reachable from the drawer and the floating FAB).
           StatefulShellBranch(routes: [
             GoRoute(
-              path: Routes.library,
-              builder: (context, state) => const EducationLibraryScreen(),
+              path: Routes.assistant,
+              builder: (context, state) => const AssistantScreen(),
             ),
           ]),
           StatefulShellBranch(routes: [
@@ -166,6 +171,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.dashboard,
         builder: (context, state) => const DashboardScreen(),
+      ),
+      // Skin Health Library — moved out of the bottom bar (replaced by the
+      // Assistant tab); still reachable from the drawer's Features submenu.
+      GoRoute(
+        path: Routes.library,
+        builder: (context, state) => const EducationLibraryScreen(),
       ),
       GoRoute(
         path: Routes.howItWorks,
@@ -247,6 +258,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 bool _requiresAuth(String path) {
   const public = [
     Routes.home,
+    Routes.assistant,
     Routes.library,
     Routes.howItWorks,
     Routes.about,
