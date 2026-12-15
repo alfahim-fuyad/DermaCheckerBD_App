@@ -1,14 +1,17 @@
+# Android-side ignores — the repo-local debug keystore is deliberately
+# NOT ignored: it is committed on purpose so every machine and CI run
+# signs debug builds (and release builds without key.properties) with the
+# SAME stable SHA-1, which is what the Google OAuth Android client is
+# registered with. See app/build.gradle.kts ("Self-healing debug signing").
 gradle-wrapper.jar
-/.gradle
-/captures/
 /gradlew
 /gradlew.bat
+/gradle/wrapper/gradle-wrapper.properties
 /local.properties
-GeneratedPluginRegistrant.java
-.cxx/
-
-# Remember to never publicly share your keystore.
-# See https://flutter.dev/to/reference-keystore
+# CI-only: the upload keystore + its passwords are restored from GitHub
+# Secrets at build time and must never be committed.
 key.properties
 **/*.keystore
 **/*.jks
+# ...but the committed debug keystore ships with the repo:
+!app/debug.keystore

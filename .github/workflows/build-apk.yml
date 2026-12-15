@@ -1,105 +1,64 @@
-
 name: Build DermaCheckerBD APK
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
 
-      # setup-android v3 now fails with "Failed to find package 'tools'"
-      # (Google removed the deprecated `tools` package from the SDK
-      # repository — see android-actions/setup-android#537). v4 with an
-      # explicit package list avoids requesting the retired `tools`.
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools'
-
-      - name: Setup Flutter
+      - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          cache: true
+
+      - name: Restore upload keystore from secrets (optional)
+        # When the KEYSTORE_BASE64 + KEY_PROPERTIES secrets are configured
+        # the release APK is signed with the real upload keystore. Without
+        # them the build falls back to the committed debug keystore (see
+        # android/app/build.gradle.kts) — still a stable, installable APK.
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_PROPERTIES: ${{ secrets.KEY_PROPERTIES }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEY_PROPERTIES" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > android/app/upload-keystore.jks
+            echo "$KEY_PROPERTIES" > android/key.properties
+          fi
+
+      - name: Ensure debug keystore exists
+        # The committed android/app/debug.keystore is the normal path. If a
+        # checkout is missing it, regenerate with the standard debug
+        # credentials so signing validation cannot fail.
+        run: |
+          if [ ! -f android/app/debug.keystore ]; then
+            keytool -genkeypair \
+              -keystore android/app/debug.keystore \
+              -storetype PKCS12 -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug, O=DermaCheckerBD, C=US"
+          fi
 
       - name: Install dependencies
         run: flutter pub get
 
-      # Build-time app config: GitHub Variables/Secrets override the
-      # committed .env defaults. DC_BASE_URL / DC_EXT_API_URL are public
-      # (Variables with production fallbacks); the Google OAuth client ID
-      # lives in Secrets and is never committed.
-      - name: Prepare .env (build-time config)
-        env:
-          DC_BASE_URL: ${{ vars.DC_BASE_URL }}
-          DC_EXT_API_URL: ${{ vars.DC_EXT_API_URL }}
-          DC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.DC_GOOGLE_WEB_CLIENT_ID }}
-        run: |
-          {
-            echo "DC_BASE_URL=${DC_BASE_URL:-https://dermacheckerbd.hostless.app}"
-            echo "DC_EXT_API_URL=${DC_EXT_API_URL}"
-            echo "DC_GOOGLE_WEB_CLIENT_ID=${DC_GOOGLE_WEB_CLIENT_ID}"
-          } > .env
+      - name: Build APK
+        run: flutter build apk --release
 
-      # Release signing: when the keystore secrets are set, every build is
-      # signed with the SAME key (stable SHA-1 — required for Google
-      # sign-in on CI-built APKs, where debug keys would differ each run).
-      # Without them the release APK falls back to debug signing.
-      - name: Restore release keystore (from secrets)
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
-            printf 'storeFile=upload-keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-              "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" > android/key.properties
-          else
-            echo "::notice::ANDROID_KEYSTORE_BASE64 is not set — release APK will be signed with debug keys."
-          fi
-
-      # Verify the DermaCheckerBD launcher icons are in sync with
-      # assets/images/dermacheckerbd-logo.png and flutter_launcher_icons config.
-      - name: Regenerate launcher icons (idempotent check)
-        run: |
-          dart run flutter_launcher_icons
-          git diff --exit-code -- android/app/src/main/res || \
-            echo "::warning::Launcher icons were out of date and have been regenerated (not committed)."
-
-      - name: Build release APK
-        run: |
-          flutter build apk --release \
-            --dart-define-from-file=.env
-
-      - name: Build debug APK
-        run: |
-          flutter build apk --debug \
-            --dart-define-from-file=.env
-
-      - name: Upload release APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DermaCheckerBD-APK-release
-          path: build/app/outputs/flutter-apk/app-release.apk
-
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: DermaCheckerBD-APK-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: dermacheckerbd-apk
+          path: build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error

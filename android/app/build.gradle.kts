@@ -84,3 +84,30 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// Self-healing debug signing: if the repo-local debug keystore is missing
+// (e.g. a clone where .gitignore stripped it, or a fresh CI checkout),
+// regenerate it with the standard debug credentials instead of failing
+// `validateSigningDebug` with "Keystore file ... not found". When the
+// committed keystore IS present this task is a no-op and the stable
+// SHA-1 registered with the Google OAuth Android client is preserved.
+val ensureDebugKeystore = tasks.register<Exec>("ensureDebugKeystore") {
+    val ksFile = file("debug.keystore")
+    onlyIf { !ksFile.exists() }
+    commandLine(
+        "keytool", "-genkeypair",
+        "-keystore", ksFile.absolutePath,
+        "-storetype", "PKCS12",
+        "-storepass", "android",
+        "-keypass", "android",
+        "-alias", "androiddebugkey",
+        "-keyalg", "RSA",
+        "-keysize", "2048",
+        "-validity", "10000",
+        "-dname", "CN=Android Debug, O=DermaCheckerBD, C=US",
+    )
+}
+
+tasks.matching { it.name == "validateSigningDebug" }.configureEach {
+    dependsOn(ensureDebugKeystore)
+}

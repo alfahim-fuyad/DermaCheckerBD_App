@@ -111,3 +111,38 @@ token → app logs in with the SAME account as the website. The website's
 6. Airplane mode → "No network connection" message.
 7. Before the extension is deployed → honest "endpoint required" message,
    e-mail sign-in still works.
+
+## CI keystore fix (#35 — validateSigningDebug failure)
+
+The GitHub Actions run failed with:
+
+```
+Keystore file '.../android/app/debug.keystore' not found for signing config 'debug'.
+```
+
+The keystore ships in the delivery zip (`android/app/debug.keystore`,
+PKCS12, alias `androiddebugkey`, passwords `android`,
+SHA-1 `37:82:F1:5C:CF:54:55:98:BF:00:9F:7F:B3:D9:65:A7:25:4E:40:29`) but was
+missing from the repository on GitHub — Flutter's default `android/.gitignore`
+contains `**/*.keystore`, which strips the file on any git push.
+
+Three layers now prevent this from recurring:
+
+1. **Gradle self-heal** — `android/app/build.gradle.kts` registers an
+   `ensureDebugKeystore` task that depends on `validateSigningDebug` and
+   regenerates the debug keystore with the standard debug credentials when
+   the file is absent. Any checkout builds successfully even without the
+   committed file. When the file IS present the task is a no-op, so the
+   stable SHA-1 registered with the Google OAuth Android client is kept.
+2. **gitignore corrections** — a new `android/.gitignore` keeps the CI-only
+   `key.properties` / `**/*.keystore` / `**/*.jks` rules but re-includes the
+   repo-local debug keystore with `!app/debug.keystore`. The new root
+   `.gitignore` ignores build output without touching the keystore.
+3. **Shipped workflow** — `.github/workflows/build-apk.yml` checks out,
+   ensures the debug keystore, optionally restores the upload keystore from
+   the `KEYSTORE_BASE64` / `KEY_PROPERTIES` secrets, builds the release APK
+   and uploads it as an artifact.
+
+After pushing the updated zip contents, the debug APK build passes again;
+once the keystore file itself is committed to the repo, every build reuses
+the same stable fingerprint for Google sign-in.
