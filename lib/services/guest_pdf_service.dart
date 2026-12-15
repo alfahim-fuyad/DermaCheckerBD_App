@@ -76,7 +76,7 @@ class GuestPdfService {
       ),
     );
 
-    final dir = await getApplicationTemporaryDirectory();
+    final dir = await getTemporaryDirectory();
     final safeRef = record.referenceId.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '');
     final file = File('${dir.path}/dermacheckerbd_guest_$safeRef.pdf');
     await file.writeAsBytes(await doc.save(), flush: true);
@@ -308,12 +308,12 @@ class GuestPdfService {
           for (final row in rows)
             pw.TableRow(
               children: [
-                _cell(row.code.toUpperCase(),
-                    bold: row.code == r.predictedClass),
-                _cell(kHamClassNames[row.code] ?? row.code,
-                    bold: row.code == r.predictedClass),
-                _cell('${(row.p * 100).toStringAsFixed(1)}%',
-                    bold: row.code == r.predictedClass),
+                _cell(row.key.toUpperCase(),
+                    bold: row.key == r.predictedClass),
+                _cell(kHamClassNames[row.key] ?? row.key,
+                    bold: row.key == r.predictedClass),
+                _cell('${(row.value * 100).toStringAsFixed(1)}%',
+                    bold: row.key == r.predictedClass),
               ],
             ),
         ],
