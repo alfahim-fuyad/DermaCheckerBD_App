@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -34,6 +35,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _loading = false;
   String? _error;
 
+  /// Shared GoogleSignIn instance. The server (web) client ID is injected
+  /// at build time (`--dart-define=DC_GOOGLE_WEB_CLIENT_ID=…`); the Android
+  /// SDK only returns an idToken the backend can verify when it is set.
+  static final GoogleSignIn _googleSignIn = GoogleSignIn(
+    serverClientId: const String.fromEnvironment('DC_GOOGLE_WEB_CLIENT_ID'),
+  );
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() {
@@ -61,17 +69,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _google() async {
     setState(() => _error = null);
     try {
+      // Clear any stale account selection first — a cancelled previous
+      // attempt otherwise surfaces as sign_in_failed on the next try.
+      await _googleSignIn.signOut();
       // Native Google sign-in → backend token exchange (extension endpoint).
-      final google = await GoogleSignIn().signIn();
-      if (google == null) return; // cancelled
+      final google = await _googleSignIn.signIn();
+      if (google == null) return; // user closed the account chooser
       final auth = await google.authentication;
       final idToken = auth.idToken;
       if (idToken == null) {
-        throw ApiException(
-          statusCode: 501,
-          code: 'google_not_enabled',
-          message: 'Google sign-in could not be completed.',
+        // No server client ID configured for this build → the Android SDK
+        // does not return an idToken; explain the website fallback instead.
+        _showGoogleFallback(
+          'Google sign-in is not configured in this build (missing web client ID).',
         );
+        return;
       }
       await ref.read(authProvider.notifier).signInWithGoogleIdToken(idToken);
       if (mounted) context.go(Routes.home);
@@ -80,8 +92,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         // Honest fallback: the website's Google OAuth works in the browser.
         _showGoogleFallback(e.userMessage);
       }
-    } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      if (e.code == 'sign_in_cancelled') return; // user backed out — silent
+      if (e.code == 'network_error') {
+        setState(() => _error =
+            'No network connection. Check your internet and try again.');
+        return;
+      }
+      // e.g. sign_in_failed / DEVELOPER_ERROR (code 10) → OAuth client
+      // missing or mismatched SHA-1 for this build.
+      _showGoogleFallback(
+        'Google sign-in could not start (${e.code}). This build may be '
+        'missing the Google OAuth client configuration.',
+      );
+    } catch (_) {
+      if (mounted) {
+        _showGoogleFallback('Google sign-in failed unexpectedly.');
+      }
     }
   }
 
@@ -97,10 +125,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Google sign-in', style: DcType.h4()),
-            const SizedBox(height: 8),
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: DcColors.secondarySoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.travel_explore_rounded,
+                      color: DcColors.secondary, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text('Google sign-in', style: DcType.h4())),
+              ],
+            ),
+            const SizedBox(height: 10),
             Text(
-              '$reason\n\nYou can still use Google sign-in on the website — it opens in your browser and completes there.',
+              '$reason\n\nYou can still use Google sign-in on the website — '
+              'it opens in your browser and completes there. E-mail sign-in '
+              'also works in the app.',
               style: DcType.small(),
             ),
             const SizedBox(height: 16),

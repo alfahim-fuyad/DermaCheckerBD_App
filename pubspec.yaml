@@ -49,6 +49,9 @@ dependencies:
   # Google sign-in (native token flow — requires the backend token endpoint).
   google_sign_in: ^6.3.0
 
+  # Renders the official Google "G" logo from its SVG path data.
+  path_drawing: ^1.0.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

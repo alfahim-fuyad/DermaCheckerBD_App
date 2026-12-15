@@ -99,20 +99,29 @@ jobs:
           flutter build apk --debug \
             --dart-define-from-file=.env
 
-      # 11. Upload Release APK
+      # 11. Rename APK files
+      - name: Rename APK files
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk \
+             build/app/outputs/flutter-apk/DermaCheckerBD.apk
+
+          cp build/app/outputs/flutter-apk/app-debug.apk \
+             build/app/outputs/flutter-apk/dermacheckerbd-release.apk
+
+      # 12. Upload Release APK
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: DermaCheckerBD-APK-release
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: DermaCheckerBD-APK
+          path: build/app/outputs/flutter-apk/DermaCheckerBD.apk
           if-no-files-found: error
           retention-days: 14
 
-      # 12. Upload Debug APK
+      # 13. Upload Debug APK
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: DermaCheckerBD-APK-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: dermacheckerbd-release-APK
+          path: build/app/outputs/flutter-apk/dermacheckerbd-release.apk
           if-no-files-found: error
           retention-days: 14

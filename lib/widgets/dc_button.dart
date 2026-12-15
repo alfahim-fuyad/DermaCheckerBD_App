@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:path_drawing/path_drawing.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_typography.dart';
@@ -233,53 +234,40 @@ class _GoogleG extends StatelessWidget {
 class _GoogleGPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.width / 48;
-    Path path(String d) {
-      final p = Path();
-      p.moveTo(0, 0);
-      // Simplified: draw the four arcs with the official colors.
-      return p;
-    }
-
-    final blue = Paint()..color = const Color(0xFF4285F4);
-    final green = Paint()..color = const Color(0xFF34A853);
-    final yellow = Paint()..color = const Color(0xFFFBBC05);
-    final red = Paint()..color = const Color(0xFFEA4335);
-
-    void arc(double startAngle, double sweep, Paint paint, double radius,
-        {double inner = 0.62}) {
-      final rect = Rect.fromCircle(
-        center: Offset(size.width / 2, size.height / 2),
-        radius: radius * s,
+    // The brand SVG is authored on a 48×48 grid; scale to the widget box.
+    canvas.scale(size.width / 48, size.height / 48);
+    void paintPath(String d, Color color) {
+      canvas.drawPath(
+        parseSvgPathData(d),
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.fill,
       );
-      canvas.drawArc(rect, startAngle, sweep, true, paint);
     }
 
-    // Draw the classic "G": four colored segments around a white core,
-    // plus the horizontal bar.
-    arc(-0.52, 1.05, blue, 24); // right/top arc (blue)
-    arc(0.55, 1.0, green, 24); // bottom-right (green)
-    arc(1.6, 0.55, yellow, 24); // bottom-left (yellow)
-    arc(-2.62, 0.52, red, 24); // left/top (red)
-    // White core
-    final white = Paint()..color = Colors.white;
-    canvas.drawCircle(
-      Offset(size.width / 2, size.height / 2),
-      14.9 * s,
-      white,
-    );
-    // Blue bar
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width / 2 - 1 * s, size.height / 2 - 1.8 * s,
-            12 * s, 3.6 * s),
-        Radius.circular(1.8 * s),
-      ),
-      blue,
-    );
-    path('ignored');
+    paintPath(_kBlueD, const Color(0xFF4285F4));
+    paintPath(_kGreenD, const Color(0xFF34A853));
+    paintPath(_kYellowD, const Color(0xFFFBBC05));
+    paintPath(_kRedD, const Color(0xFFEA4335));
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+
+// The official four-color Google "G" path data (48×48 viewBox, brand
+// colors) — renders exactly like google.com's own sign-in button.
+const String _kBlueD =
+    'M45.16 24.55c0-1.58-.14-3.1-.41-4.57H23.87v8.64h11.52c-.5 2.66-2 '
+    '4.9-4.26 6.41v5.32h6.89c4.03-3.71 6.14-9.18 6.14-15.8z';
+const String _kGreenD =
+    'M23.87 45.5c5.75 0 10.56-1.9 14.08-5.15l-6.89-5.32c-1.9 1.27-4.33 '
+    '2.03-7.19 2.03-5.53 0-10.21-3.74-11.88-8.76H4.91v5.49C8.4 41.15 '
+    '15.68 45.5 23.87 45.5z';
+const String _kYellowD =
+    'M11.99 28.3c-.44-1.32-.69-2.72-.69-4.17s.25-2.86.69-4.17v-5.49H4.91'
+    'c-1.46 2.94-2.28 6.24-2.28 9.66s.83 6.72 2.28 9.66l7.08-5.49z';
+const String _kRedD =
+    'M23.87 9.77c3.11 0 5.9 1.07 8.1 3.17l6.07-6.07C34.19 3.28 29.62 '
+    '1.5 23.87 1.5 15.68 1.5 8.4 5.85 4.91 12.64l7.08 5.49c1.67-5.02 '
+    '6.35-8.36 11.88-8.36z';

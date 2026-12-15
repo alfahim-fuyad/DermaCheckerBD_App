@@ -1,32 +1,30 @@
 /// Page scaffolding: max-width container (col-56rem equivalent ≈ 560px on
-/// phones), consistent paddings, error banner + the chatbot FAB overlay.
+/// phones) and consistent paddings. (The AI assistant is a dedicated
+/// bottom-navigation tab — there is no floating chat button.)
 library;
 
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_typography.dart';
-import 'chatbot.dart';
 
 class DcPage extends StatelessWidget {
   const DcPage({
     super.key,
     required this.children,
     this.maxWidth = 560,
-    this.withChatbot = true,
     this.padding = const EdgeInsets.fromLTRB(16, 16, 16, 32),
     this.slivers = false,
   });
 
   final List<Widget> children;
   final double maxWidth;
-  final bool withChatbot;
   final EdgeInsetsGeometry padding;
   final bool slivers;
 
   @override
   Widget build(BuildContext context) {
-    Widget content = Center(
+    return Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: Padding(
@@ -38,19 +36,6 @@ class DcPage extends StatelessWidget {
         ),
       ),
     );
-    if (withChatbot) {
-      content = Stack(
-        children: [
-          Positioned.fill(child: content),
-          const Positioned(
-            right: 16,
-            bottom: 24,
-            child: ChatbotFab(),
-          ),
-        ],
-      );
-    }
-    return content;
   }
 }
 

@@ -44,5 +44,11 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Signing secrets (CI injects these from GitHub Secrets — never commit)
+android/key.properties
+android/app/upload-keystore.jks
+*.jks
+*.keystore
+
 # Widget Preview related
 .widget_preview/

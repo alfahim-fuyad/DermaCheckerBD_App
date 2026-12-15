@@ -1,11 +1,12 @@
 /// HomeShell: the main-app scaffold — navbar replica on top with the
 /// hamburger opening the Material 3 navigation drawer, five-item fixed
-/// bottom navigation below, chatbot FAB overlay (hidden on the Assistant
-/// tab, where the chat is already the page content). Auth/onboarding
-/// screens are outside this shell (per requirement).
+/// bottom navigation below. The AI assistant is a dedicated tab (no
+/// floating chat button). Auth/onboarding screens are outside this shell
+/// (per requirement).
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,9 +17,8 @@ import '../../widgets/app_drawer.dart';
 import '../../widgets/brand.dart';
 import '../../providers/providers.dart';
 import '../../widgets/dc_cards.dart';
-import '../../widgets/chatbot.dart';
 
-class HomeShell extends ConsumerWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
@@ -33,32 +33,63 @@ class HomeShell extends ConsumerWidget {
   ];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final onAssistant = shell.currentIndex == 3;
-    return Scaffold(
-      appBar: DcAppBar(
-        title: GestureDetector(
-          onTap: () => shell.goBranch(0, initialLocation: true),
-          child: const DcBrandRowInline(),
+  ConsumerState<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends ConsumerState<HomeShell> {
+  DateTime? _lastExitAttempt;
+
+  @override
+  Widget build(BuildContext context) {
+    final shell = widget.shell;
+    return PopScope<Object?>(
+      // The shell never pops itself. Android back on a non-home tab takes
+      // the user Home instead of closing the app; on Home it needs a
+      // double-press (within 2s) to exit — no accidental exits. (Pushed
+      // pages like the scan/result flow still pop normally; an open drawer
+      // closes first on its own.)
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (shell.currentIndex != 0) {
+          shell.goBranch(0, initialLocation: true);
+          return;
+        }
+        final now = DateTime.now();
+        final again = _lastExitAttempt != null &&
+            now.difference(_lastExitAttempt!) <= const Duration(seconds: 2);
+        _lastExitAttempt = now;
+        if (again) {
+          SystemNavigator.pop();
+        } else {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              const SnackBar(
+                content: Text('Press back again to exit'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+        }
+      },
+      child: Scaffold(
+        appBar: DcAppBar(
+          // No auto ☰ on the left — the drawer stays reachable from the
+          // app bar's right-side menu button.
+          implyLeading: false,
+          title: GestureDetector(
+            onTap: () => shell.goBranch(0, initialLocation: true),
+            child: const DcBrandRowInline(),
+          ),
         ),
-      ),
-      drawer: AppDrawer(current: _branchRoutes[shell.currentIndex]),
-      body: Stack(
-        children: [
-          Positioned.fill(child: shell),
-          if (!onAssistant)
-            const Positioned(
-              right: 16,
-              bottom: 90,
-              child: ChatbotFab(),
-            ),
-        ],
-      ),
-      bottomNavigationBar: AppBottomNav(
-        currentIndex: shell.currentIndex,
-        onTap: (i) => shell.goBranch(
-          i,
-          initialLocation: i == shell.currentIndex,
+        drawer: AppDrawer(current: HomeShell._branchRoutes[shell.currentIndex]),
+        body: shell,
+        bottomNavigationBar: AppBottomNav(
+          currentIndex: shell.currentIndex,
+          onTap: (i) => shell.goBranch(
+            i,
+            initialLocation: i == shell.currentIndex,
+          ),
         ),
       ),
     );

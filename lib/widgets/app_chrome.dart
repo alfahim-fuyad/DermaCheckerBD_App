@@ -48,11 +48,21 @@ const String doctorsPanelStub = '/doctor-panel-stub';
 /// to the legacy bottom-sheet menu panel when the host Scaffold has no
 /// drawer attached).
 class DcAppBar extends ConsumerWidget implements PreferredSizeWidget {
-  const DcAppBar({super.key, this.title, this.showMenu = true, this.bottom});
+  const DcAppBar({
+    super.key,
+    this.title,
+    this.showMenu = true,
+    this.bottom,
+    // Default true keeps the automatic back arrow / drawer hamburger on
+    // pushed pages. Pass false on hosts with their own leading chrome (the
+    // main shell) so AppBar doesn't auto-add a second ☰ on the left.
+    this.implyLeading = true,
+  });
 
   final Widget? title;
   final bool showMenu;
   final PreferredSizeWidget? bottom;
+  final bool implyLeading;
 
   @override
   Size get preferredSize =>
@@ -62,6 +72,7 @@ class DcAppBar extends ConsumerWidget implements PreferredSizeWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return AppBar(
       toolbarHeight: 64,
+      automaticallyImplyLeading: implyLeading,
       backgroundColor: Colors.white.withValues(alpha: 0.92),
       surfaceTintColor: Colors.transparent,
       elevation: 0,

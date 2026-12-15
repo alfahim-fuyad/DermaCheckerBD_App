@@ -1,6 +1,9 @@
-/// The floating chatbot: FAB (pulse halo) + bottom-sheet panel with the
-/// header gradient, bubbles, typing dots, FAQ chips and input — matching
-/// chatbot.css. Uses the real /api/chat/ endpoints (no provider keys here).
+/// The AI Skin Assistant chat surface — embedded under the shell's app bar
+/// as the Assistant bottom-navigation tab (there is no floating chat
+/// button). Real /api/chat/ endpoints (Gemini → Groq → OpenRouter fallback
+/// lives server-side), conversation history for signed-in users, FAQ chips,
+/// typing indicator and a Clear Chat action (server-backed for signed-in
+/// users, local for guests).
 library;
 
 import 'package:flutter/material.dart';
@@ -13,123 +16,12 @@ import '../models/app_models.dart';
 import '../providers/providers.dart';
 import 'rich_text_view.dart';
 
-class ChatbotFab extends ConsumerStatefulWidget {
-  const ChatbotFab({super.key});
-
-  @override
-  ConsumerState<ChatbotFab> createState() => _ChatbotFabState();
-}
-
-class _ChatbotFabState extends ConsumerState<ChatbotFab>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse =
-      AnimationController(vsync: this, duration: const Duration(seconds: 2))
-        ..repeat();
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _pulse,
-      builder: (context, _) {
-        final scale = 1.0 + _pulse.value * 0.8;
-        final opacity = 0.45 * (1 - _pulse.value);
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned(
-              right: -6,
-              top: -6,
-              child: Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: DcColors.primary.withValues(alpha: opacity.clamp(0.0, 1.0)),
-                    width: 2,
-                  ),
-                ),
-                transform: Matrix4.identity()..scaleByDouble(scale, scale, scale, 1.0),
-              ),
-            ),
-            Material(
-              elevation: 0,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () => _openPanel(context),
-                child: Ink(
-                  width: 60,
-                  height: 60,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [DcColors.primary, DcColors.primaryDark],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0x730D9488),
-                        offset: Offset(0, 12),
-                        blurRadius: 30,
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.chat_bubble_outline_rounded,
-                    color: Colors.white,
-                    size: 26,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  void _openPanel(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      useSafeArea: true,
-      builder: (_) => const ChatPanel(),
-    );
-  }
-}
-
-/// Full chat panel (bottom sheet, 88vh on mobile like the site).
-class ChatPanel extends StatelessWidget {
-  const ChatPanel({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: MediaQuery.of(context).size.height * 0.88,
-      child: const ChatView(),
-    );
-  }
-}
-
-/// The chat surface itself: gradient header, bubbles, typing dots, FAQ chips
-/// and input — the real /api/chat/ endpoints. Used by the bottom-sheet panel
-/// AND embedded (no header of its own) under the app bar in the Assistant
-/// navigation tab.
+/// The chat surface: identity toolbar, bubbles, typing dots, FAQ chips and
+/// input — fills the Assistant tab body (the shell's app bar + bottom nav
+/// provide the rest of the chrome; the Scaffold keeps the input above the
+/// keyboard).
 class ChatView extends ConsumerStatefulWidget {
-  const ChatView({super.key, this.embedded = false});
-
-  /// Embedded mode: no gradient header of its own (the host screen provides
-  /// the top chrome) and full-height layout.
-  final bool embedded;
+  const ChatView({super.key});
 
   @override
   ConsumerState<ChatView> createState() => _ChatViewState();
@@ -238,13 +130,60 @@ class _ChatViewState extends ConsumerState<ChatView> {
     }
   }
 
-  Future<void> _clear() async {
+  /// Clear Chat: confirm first, then wipe the conversation — from the
+  /// account (signed-in) and always from this screen. Guests get the same
+  /// action on the local view so nothing ever looks stuck.
+  Future<void> _clearChat() async {
     final auth = ref.read(authProvider);
-    if (!auth.isAuthed) return;
-    try {
-      await ref.read(chatServiceProvider).clear(token: auth.token!);
-      setState(_messages.clear);
-    } catch (_) {}
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Clear this conversation?'),
+        content: Text(
+          auth.isAuthed
+              ? 'The conversation is deleted from your account and from this '
+                  'screen, so you can start fresh.'
+              : 'This clears the conversation on this screen so you can '
+                  'start fresh.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: DcColors.danger),
+            child: const Text('Clear chat'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    var serverOk = true;
+    if (auth.isAuthed) {
+      try {
+        await ref.read(chatServiceProvider).clear(token: auth.token!);
+      } catch (_) {
+        serverOk = false;
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _messages.clear();
+      _error = null;
+      _offline = false;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          serverOk
+              ? 'Conversation cleared.'
+              : 'Cleared on this screen — the server could not be reached.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -252,263 +191,293 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final auth = ref.watch(authProvider);
     final t = (k, v) => T.of(context, k, v);
 
-    final Widget list = Column(
+    return Column(
       children: [
-          // Header — teal gradient like chatbot.css (sheet mode only).
-          if (!widget.embedded)
-          Container(
-            padding: EdgeInsets.only(
-              top: MediaQuery.of(context).padding.top + 10,
-              left: 16,
-              right: 12,
-              bottom: 12,
-            ),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [DcColors.primary, DcColors.primaryDark],
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.smart_toy_outlined,
-                      color: Colors.white, size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'DermaCheckerBD Assistant',
-                        style: DcType.body(
-                          size: 15,
-                          weight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: const BoxDecoration(
-                              color: DcColors.chatOnline,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            auth.isAuthed
-                                ? 'Online · Your dashboard'
-                                : 'Online · Public information',
-                            style: DcType.xs(
-                              color: Colors.white.withValues(alpha: 0.85),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                if (auth.isAuthed)
-                  IconButton(
-                    onPressed: _clear,
-                    icon: const Icon(Icons.restart_alt_rounded,
-                        color: Colors.white, size: 20),
-                    tooltip: t('chat.clear', 'Clear conversation'),
-                  ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded,
-                      color: Colors.white, size: 20),
-                ),
-              ],
-            ),
+        // Identity toolbar — bot avatar, live status and Clear Chat.
+        Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(bottom: BorderSide(color: DcColors.border)),
           ),
-          // Messages area.
-          Expanded(
-            child: Container(
-              color: DcColors.bgSoft,
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView.builder(
-                      controller: _scroll,
-                      padding: const EdgeInsets.all(14),
-                      itemCount: _messages.length + (_messages.isEmpty ? 1 : 0) + (_sending ? 1 : 0) + (_error != null ? 1 : 0),
-                      itemBuilder: (context, i) {
-                        final welcomeIdx = _messages.isEmpty ? 0 : -1;
-                        if (i == welcomeIdx) {
-                          return _Bubble(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          child: Row(
+            children: [
+              const SizedBox(width: 6),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [DcColors.primary, DcColors.primaryDark],
+                  ),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.smart_toy_outlined,
+                    color: Colors.white, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t('chat.title', 'AI Skin Assistant'),
+                      style: DcType.body(
+                          size: 15, weight: FontWeight.w700),
+                    ),
+                    Row(
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(
+                            color: DcColors.chatOnline,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          auth.isAuthed
+                              ? 'Online · Your dashboard'
+                              : 'Online · Public information',
+                          style: DcType.xs(color: DcColors.textMuted),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              // Labeled (not icon-only) so the Clear action is obvious.
+              TextButton.icon(
+                onPressed: _clearChat,
+                icon: const Icon(Icons.restart_alt_rounded, size: 17),
+                label: Text(t('chat.clear', 'Clear'), style: DcType.xs()),
+                style: TextButton.styleFrom(
+                  foregroundColor: DcColors.danger,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  minimumSize: const Size(0, 36),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+              const SizedBox(width: 4),
+            ],
+          ),
+        ),
+        // Messages area.
+        Expanded(
+          child: Container(
+            color: DcColors.bgSoft,
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : ListView.builder(
+                    controller: _scroll,
+                    padding: const EdgeInsets.all(14),
+                    itemCount: _messages.length +
+                        (_messages.isEmpty ? 1 : 0) +
+                        (_sending ? 1 : 0) +
+                        (_error != null ? 1 : 0),
+                    itemBuilder: (context, i) {
+                      final welcomeIdx = _messages.isEmpty ? 0 : -1;
+                      if (i == welcomeIdx) {
+                        return _BotRow(
+                          child: _Bubble(
                             isUser: false,
                             child: RichTextView(
                               _welcomeText(auth),
                               baseStyle:
                                   DcType.body(size: 14, color: DcColors.text),
                             ),
-                          );
-                        }
-                        final idx = i - (_messages.isEmpty ? 1 : 0);
-                        if (idx < _messages.length) {
-                          final m = _messages[idx];
-                          return _Bubble(
-                            isUser: m.isUser,
-                            child: m.isUser
-                                ? Text(m.content,
-                                    style: DcType.body(size: 14, color: Colors.white))
-                                : RichTextView(
+                          ),
+                        );
+                      }
+                      final idx = i - (_messages.isEmpty ? 1 : 0);
+                      if (idx < _messages.length) {
+                        final m = _messages[idx];
+                        return m.isUser
+                            ? _Bubble(
+                                isUser: true,
+                                child: Text(m.content,
+                                    style: DcType.body(
+                                        size: 14, color: Colors.white)),
+                              )
+                            : _BotRow(
+                                child: _Bubble(
+                                  isUser: false,
+                                  child: RichTextView(
                                     m.content,
                                     baseStyle: DcType.body(
                                         size: 14, color: DcColors.text),
                                   ),
-                          );
-                        }
-                        final afterMessages = idx - _messages.length;
-                        if (_sending && afterMessages == 0) {
-                          return const Align(
-                            alignment: Alignment.centerLeft,
-                            child: _Bubble(
-                              isUser: false,
-                              child: TypingDots(),
-                            ),
-                          );
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text(
-                            _error!,
-                            style: DcType.small(color: DcColors.danger),
+                                ),
+                              );
+                      }
+                      final afterMessages = idx - _messages.length;
+                      if (_sending && afterMessages == 0) {
+                        return const _BotRow(
+                          child: _Bubble(
+                            isUser: false,
+                            child: TypingDots(),
                           ),
                         );
-                      },
-                    ),
-            ),
-          ),
-          // Offline note.
-          if (_offline)
-            Container(
-              width: double.infinity,
-              color: DcColors.secondarySoft,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Text(
-                t('chat.offline',
-                    'Offline mode: the AI provider is not configured on the backend. Replies are pre-written.'),
-                style: DcType.xs(color: DcColors.secondary),
-              ),
-            ),
-          // FAQ chips.
-          if (_faqs.isNotEmpty && _messages.length <= 1)
-            Container(
-              height: 42,
-              color: Colors.white,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                itemCount: _faqs.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (context, i) => ActionChip(
-                  label: Text(
-                    _faqs[i].question,
-                    style: DcType.xs(color: DcColors.primaryDark),
+                      }
+                      return _errorCard();
+                    },
                   ),
-                  backgroundColor: DcColors.primarySoft,
-                  side: BorderSide(color: DcColors.primary.withValues(alpha: 0.5)),
-                  onPressed: () => _send(faqId: _faqs[i].id),
-                ),
-              ),
-            ),
-          // Input row. Sheet mode pads by the keyboard inset itself; the
-          // embedded (Assistant tab) mode sits in a resizing Scaffold that
-          // already keeps the body above the keyboard.
+          ),
+        ),
+        // Offline note.
+        if (_offline)
           Container(
-            color: Colors.white,
-            padding: EdgeInsets.only(
-              left: 14,
-              right: 10,
-              top: 8,
-              bottom: widget.embedded
-                  ? 10
-                  : MediaQuery.of(context).viewInsets.bottom + 10,
+            width: double.infinity,
+            color: DcColors.secondarySoft,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Text(
+              t('chat.offline',
+                  'Offline mode: the AI provider is not configured on the backend. Replies are pre-written.'),
+              style: DcType.xs(color: DcColors.secondary),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _input,
-                    maxLength: 600,
-                    minLines: 1,
-                    maxLines: 3,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _send(),
-                    style: DcType.body(size: 14),
-                    decoration: InputDecoration(
-                      counterText: '',
-                      hintText: t('chat.placeholder',
-                          'Ask about confidence, reliability, image quality…'),
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(999),
-                        borderSide:
-                            const BorderSide(color: DcColors.borderStrong),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(999),
-                        borderSide:
-                            const BorderSide(color: DcColors.borderStrong),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(999),
-                        borderSide: const BorderSide(color: DcColors.primary),
-                      ),
+          ),
+        // FAQ chips.
+        if (_faqs.isNotEmpty && _messages.length <= 1)
+          Container(
+            height: 42,
+            color: Colors.white,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              itemCount: _faqs.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, i) => ActionChip(
+                label: Text(
+                  _faqs[i].question,
+                  style: DcType.xs(color: DcColors.primaryDark),
+                ),
+                backgroundColor: DcColors.primarySoft,
+                side: BorderSide(color: DcColors.primary.withValues(alpha: 0.5)),
+                onPressed: () => _send(faqId: _faqs[i].id),
+              ),
+            ),
+          ),
+        // Input row.
+        Container(
+          color: Colors.white,
+          padding: const EdgeInsets.only(
+            left: 14,
+            right: 10,
+            top: 8,
+            bottom: 10,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _input,
+                  maxLength: 600,
+                  minLines: 1,
+                  maxLines: 3,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _send(),
+                  style: DcType.body(size: 14),
+                  decoration: InputDecoration(
+                    counterText: '',
+                    hintText: t('chat.placeholder',
+                        'Ask about confidence, reliability, image quality…'),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide:
+                          const BorderSide(color: DcColors.borderStrong),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide:
+                          const BorderSide(color: DcColors.borderStrong),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: const BorderSide(color: DcColors.primary),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                _sendButton(),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              _sendButton(),
+            ],
           ),
-        ],
-    );
-
-    if (widget.embedded) return list;
-    return SizedBox(
-      height: MediaQuery.of(context).size.height * 0.88,
-      child: list,
+        ),
+      ],
     );
   }
 
-  Widget _sendButton() {
-    return InkWell(
-      onTap: _send,
-      customBorder: const CircleBorder(),
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: const BoxDecoration(
-          color: DcColors.primary,
-          shape: BoxShape.circle,
-        ),
-        child: _sending
-            ? const Padding(
-                padding: EdgeInsets.all(9),
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : const Icon(Icons.send_rounded, color: Colors.white, size: 18),
+  Widget _errorCard() {
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: DcColors.dangerSoft,
+        borderRadius: BorderRadius.circular(DcRadii.sm),
       ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline_rounded,
+              size: 16, color: DcColors.danger),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _error!,
+              style:
+                  DcType.xs(size: 11.5, color: const Color(0xFFB91C1C)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Send button with a live enabled/disabled state (empty input = muted).
+  Widget _sendButton() {
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _input,
+      builder: (context, value, _) {
+        final canSend = value.text.trim().isNotEmpty && !_sending;
+        return InkWell(
+          onTap: canSend ? _send : null,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              gradient: canSend
+                  ? const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [DcColors.primary, DcColors.primaryDark],
+                    )
+                  : null,
+              color: canSend ? null : DcColors.bgSoft,
+              shape: BoxShape.circle,
+              boxShadow: canSend ? DcShadows.primaryBtn : null,
+            ),
+            child: _sending
+                ? const Padding(
+                    padding: EdgeInsets.all(9),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : Icon(
+                    Icons.send_rounded,
+                    color: canSend ? Colors.white : DcColors.textLight,
+                    size: 18,
+                  ),
+          ),
+        );
+      },
     );
   }
 
@@ -530,6 +499,40 @@ class _ChatViewState extends ConsumerState<ChatView> {
   }
 }
 
+/// Bot message row: small brand avatar beside the bubble (model answers,
+/// the welcome card and the typing indicator all use it).
+class _BotRow extends StatelessWidget {
+  const _BotRow({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 26,
+          height: 26,
+          margin: const EdgeInsets.only(top: 2),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [DcColors.primary, DcColors.primaryDark],
+            ),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.smart_toy_outlined,
+              color: Colors.white, size: 14),
+        ),
+        const SizedBox(width: 8),
+        Flexible(child: child),
+      ],
+    );
+  }
+}
+
 class _Bubble extends StatelessWidget {
   const _Bubble({required this.child, required this.isUser});
 
@@ -542,11 +545,18 @@ class _Bubble extends StatelessWidget {
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.8,
+          maxWidth: MediaQuery.of(context).size.width * 0.84,
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
         decoration: BoxDecoration(
-          color: isUser ? DcColors.primary : Colors.white,
+          gradient: isUser
+              ? const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [DcColors.primary, DcColors.primaryDark],
+                )
+              : null,
+          color: isUser ? null : Colors.white,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(14),
             topRight: const Radius.circular(14),
@@ -556,6 +566,13 @@ class _Bubble extends StatelessWidget {
           border: isUser
               ? null
               : Border.all(color: DcColors.border),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0A0F172A),
+              offset: Offset(0, 1),
+              blurRadius: 2,
+            ),
+          ],
         ),
         child: child,
       ),
