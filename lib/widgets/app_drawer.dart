@@ -181,7 +181,8 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
 
             const Divider(height: 24),
 
-            // Account section — only while signed in.
+            // Account section — only while signed in. Signed-out visitors
+            // see the Guest Mode note (completely temporary results) + Sign In.
             if (auth.isAuthed) ...[
               _userRow(auth),
               _tile(_t('nav.dashboard', 'Dashboard'),
@@ -195,9 +196,51 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                 onTapOverride: _confirmSignOut,
                 destructive: true,
               ),
-            ] else
+            ] else ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0F9FF),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFBAE6FD)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.bolt_outlined,
+                              size: 16, color: Color(0xFF0369A1)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _t('guest.drawer_note_title',
+                                  'Guest Mode is on'),
+                              style: DcType.small(
+                                weight: FontWeight.w700,
+                                color: const Color(0xFF075985),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _t('guest.drawer_note_body',
+                            'Prediction, doctors, warning signs, photo guide and library are open — but results are temporary. Sign in to keep history, tracker, records and saved reports.'),
+                        style: DcType.xs(
+                            size: 10.5, color: const Color(0xFF075985)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               _tile(_t('nav.sign_in', 'Sign In'), Icons.login_rounded,
                   Routes.login),
+            ],
 
             const Divider(height: 24),
 

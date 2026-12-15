@@ -87,7 +87,11 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
 
     return Scaffold(
       drawer: AppDrawer(current: Routes.photoGuide),
-      appBar: AppBar(title: const Text('Image quality checker'), actions: const [DcMenuButton()]),
+      appBar: AppBar(
+        leading: const DcBackLeading(),
+        title: const Text('Image quality checker'),
+        actions: const [DcMenuButton()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

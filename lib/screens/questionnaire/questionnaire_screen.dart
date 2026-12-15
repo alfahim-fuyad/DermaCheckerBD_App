@@ -81,7 +81,11 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
 
     return Scaffold(
       drawer: AppDrawer(current: Routes.warningSigns),
-      appBar: AppBar(title: const Text('Warning Signs Checker'), actions: const [DcMenuButton()]),
+      appBar: AppBar(
+        leading: const DcBackLeading(),
+        title: const Text('Warning Signs Checker'),
+        actions: const [DcMenuButton()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

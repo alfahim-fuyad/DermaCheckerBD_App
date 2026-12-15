@@ -19,7 +19,9 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/formatters.dart';
 import '../../navigation/app_router.dart';
+import '../../models/prediction_models.dart';
 import '../../providers/providers.dart';
+import '../../services/ext_service.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_inputs.dart';
 import '../../widgets/dc_cards.dart';
@@ -101,31 +103,43 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   Future<void> _submit() async {
     final auth = ref.read(authProvider);
     if (_file == null) return;
-    if (!auth.isAuthed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text(
-                'Sign in to run the analysis and keep the result in your history.')),
-      );
-      context.go(Routes.login);
-      return;
-    }
     setState(() {
       _uploading = true;
       _error = null;
       _progress = 0;
     });
     try {
-      final record = await ref.read(predictionServiceProvider).upload(
-            token: auth.token!,
-            filePath: _file!.path,
-            imageName: _nameController.text.trim(),
-            onProgress: (sent, total) {
-              if (total > 0 && mounted) {
-                setState(() => _progress = sent / total);
-              }
-            },
-          );
+      final PredictionRecord record;
+      if (auth.isAuthed) {
+        // Logged-in flow: the backend runs the pipeline AND saves the
+        // record (history, tracker, saved PDF reports).
+        record = await ref.read(predictionServiceProvider).upload(
+              token: auth.token!,
+              filePath: _file!.path,
+              imageName: _nameController.text.trim(),
+              onProgress: (sent, total) {
+                if (total > 0 && mounted) {
+                  setState(() => _progress = sent / total);
+                }
+              },
+            );
+      } else {
+        // Guest Mode — completely temporary. The same real pipeline runs
+        // via the backend extension, but NOTHING is saved server-side;
+        // the result lives only in the in-memory guest session.
+        var guest = await ref.read(extServiceProvider).guestPredict(
+              filePath: _file!.path,
+              imageName: _nameController.text.trim(),
+              onProgress: (sent, total) {
+                if (total > 0 && mounted) {
+                  setState(() => _progress = sent / total);
+                }
+              },
+            );
+        guest = guest.copyWith(localImagePath: _file!.path);
+        ref.read(guestSessionProvider.notifier).add(guest);
+        record = guest;
+      }
       setState(() => _uploading = false);
       if (mounted) {
         context.pushReplacement(
@@ -133,6 +147,12 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           extra: record,
         );
       }
+    } on ExtensionUnavailable catch (e) {
+      setState(() {
+        _uploading = false;
+        _progress = 0;
+      });
+      if (mounted) _showGuestUnavailableDialog(e);
     } on ApiException catch (e) {
       setState(() {
         _uploading = false;
@@ -146,6 +166,38 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     }
   }
 
+  /// Honest fallback when the backend extension module is not deployed:
+  /// guest prediction cannot run, and no fake data is ever shown. The user
+  /// gets the sign-in path (the logged-in upload endpoint is always there).
+  Future<void> _showGuestUnavailableDialog(ExtensionUnavailable e) async {
+    String t(String k, String v) => T.of(context, k, v);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('guest.unavailable_title',
+            'Guest prediction needs the backend extension')),
+        content: Text(
+          '${e.message}\n\n'
+          '${t('guest.unavailable_body',
+              'Sign in to run the analysis on the main API — results are saved with your account.')}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(t('common.cancel', 'Cancel')),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              context.push(Routes.login);
+            },
+            child: Text(t('nav.sign_in', 'Sign In')),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -155,6 +207,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   @override
   Widget build(BuildContext context) {
     String t(String k, String v) => T.of(context, k, v);
+    final auth = ref.watch(authProvider);
+    final isGuest = !auth.isAuthed;
     final classes = kHamClasses
         .map((c) => (code: c, name: kHamClassNames[c]!, cat: kHamClassCategory[c]!))
         .toList();
@@ -181,6 +235,49 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 style: DcType.small(),
               ),
               const SizedBox(height: 16),
+              // Guest Mode banner — the result will be temporary.
+              if (isGuest)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF0F9FF),
+                      borderRadius: BorderRadius.circular(DcRadii.md),
+                      border: Border.all(color: const Color(0xFFBAE6FD)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.bolt_outlined,
+                            size: 20, color: Color(0xFF0369A1)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t('guest.scan_banner_title',
+                                    'Guest Mode — temporary result'),
+                                style: DcType.small(
+                                  weight: FontWeight.w700,
+                                  color: const Color(0xFF075985),
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                t('guest.scan_banner_body',
+                                    'You can analyze an image without an account. The result is shown once and is NOT saved to history — it disappears when you close the app. Sign in to save results, track lesions and keep reports.'),
+                                style: DcType.xs(color: const Color(0xFF075985)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 14),

@@ -65,92 +65,112 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     return Scaffold(
       backgroundColor: DcColors.bgSoft,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-            child: AuthCard(
-              badge: 'New account',
-              badgeIcon: Icons.person_add_alt_1_rounded,
-              title: 'Create account',
-              subtitle:
-                  'Sign up to save your prediction history and use the Lesion Follow-up Tracker.',
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    DcTextField(
-                      controller: _username,
-                      label: 'Username',
-                      hint: 'e.g. fahim_2026',
-                      validator: (v) =>
-                          (v == null || v.trim().length < 3) ? 'Enter a username (3+ characters).' : null,
-                    ),
-                    const SizedBox(height: 12),
-                    DcTextField(
-                      controller: _password,
-                      label: 'Password',
-                      obscureText: true,
-                      validator: validatePassword,
-                    ),
-                    const SizedBox(height: 12),
-                    DcTextField(
-                      controller: _password2,
-                      label: 'Confirm password',
-                      obscureText: true,
-                      validator: (v) =>
-                          v != _password.text ? 'The two password fields didn\u2019t match.' : null,
-                    ),
-                    if (_fieldErrors != null && _fieldErrors!.isNotEmpty)
-                      ..._fieldErrors!.entries.map(
-                        (e) => Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            '${_prettyField(e.key)}: ${e.value.join(' ')}',
-                            style: DcType.small(color: DcColors.danger),
+        child: Column(
+          children: [
+            // Same back affordance as the login card (see AuthBackButton).
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: AuthBackButton(),
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                  child: AuthCard(
+                    badge: 'New account',
+                    badgeIcon: Icons.person_add_alt_1_rounded,
+                    title: 'Create account',
+                    subtitle:
+                        'Sign up to save your prediction history and use the Lesion Follow-up Tracker.',
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          DcTextField(
+                            controller: _username,
+                            label: 'Username',
+                            hint: 'e.g. fahim_2026',
+                            validator: (v) => (v == null || v.trim().length < 3)
+                                ? 'Enter a username (3+ characters).'
+                                : null,
                           ),
-                        ),
+                          const SizedBox(height: 12),
+                          DcTextField(
+                            controller: _password,
+                            label: 'Password',
+                            obscureText: true,
+                            validator: validatePassword,
+                          ),
+                          const SizedBox(height: 12),
+                          DcTextField(
+                            controller: _password2,
+                            label: 'Confirm password',
+                            obscureText: true,
+                            validator: (v) => v != _password.text
+                                ? 'The two password fields didn\u2019t match.'
+                                : null,
+                          ),
+                          if (_fieldErrors != null && _fieldErrors!.isNotEmpty)
+                            ..._fieldErrors!.entries.map(
+                              (e) => Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(
+                                  '${_prettyField(e.key)}: ${e.value.join(' ')}',
+                                  style: DcType.small(color: DcColors.danger),
+                                ),
+                              ),
+                            ),
+                          if (_error != null && _fieldErrors == null) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: DcColors.dangerSoft,
+                                borderRadius:
+                                    BorderRadius.circular(DcRadii.sm),
+                              ),
+                              child: Text(
+                                _error!,
+                                style: DcType.small(
+                                    color: const Color(0xFFB91C1C)),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 16),
+                          DcButton.primary(
+                            label: 'Create account',
+                            expanded: true,
+                            onPressed: _loading ? null : _submit,
+                          ),
+                          const Divider(),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Already have an account?',
+                                style:
+                                    DcType.small(color: DcColors.textMuted),
+                              ),
+                              TextButton(
+                                onPressed: () => context.go(Routes.login),
+                                child: const Text('Sign in'),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    if (_error != null && _fieldErrors == null) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: DcColors.dangerSoft,
-                          borderRadius: BorderRadius.circular(DcRadii.sm),
-                        ),
-                        child: Text(
-                          _error!,
-                          style: DcType.small(color: const Color(0xFFB91C1C)),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    DcButton.primary(
-                      label: 'Create account',
-                      expanded: true,
-                      onPressed: _loading ? null : _submit,
                     ),
-                    const Divider(),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Already have an account?',
-                          style: DcType.small(color: DcColors.textMuted),
-                        ),
-                        TextButton(
-                          onPressed: () => context.go(Routes.login),
-                          child: const Text('Sign in'),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

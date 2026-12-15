@@ -92,7 +92,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Splash decides where to land once bootstrap completes.
       if (path == Routes.splash) return null;
 
-      // After logout: push unauthenticated users back to login.
+      // After logout: push unauthenticated users back to login — except on
+      // the Guest Mode public routes (scan / result / pdf viewer), which
+      // signed-out users may keep using with temporary results.
       if (auth.bootstrapped &&
           !auth.isAuthed &&
           !onAuthScreen &&
@@ -146,7 +148,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ]),
           // AI Skin Assistant — the chatbot as a proper navigation tab
-          // (also reachable from the drawer and the floating FAB).
+          // (also reachable from the drawer).
           StatefulShellBranch(routes: [
             GoRoute(
               path: Routes.assistant,
@@ -258,6 +260,13 @@ final routerProvider = Provider<GoRouter>((ref) {
 bool _requiresAuth(String path) {
   const public = [
     Routes.home,
+    // Guest Mode: Skin Prediction + temporary Result + temporary PDF are
+    // allowed for signed-out visitors (results are never saved).
+    // NOTE: `/result/` is the literal prefix of the `/result/:referenceId`
+    // pattern route (prefix matching is string-based).
+    Routes.scan,
+    '/result/',
+    Routes.pdfViewer,
     Routes.assistant,
     Routes.library,
     Routes.howItWorks,
@@ -272,7 +281,8 @@ bool _requiresAuth(String path) {
     '/library/',
   ];
   if (public.any((p) => path.startsWith(p))) return false;
-  // History, profile, scan-upload, tracker, result need an account.
+  // Saved-data features stay account-only: history (saved predictions),
+  // tracker, profile (personal medical records), dashboard, settings.
   return true;
 }
 

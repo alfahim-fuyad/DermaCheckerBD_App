@@ -3,9 +3,11 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../navigation/app_router.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/dc_cards.dart';
 
@@ -57,6 +59,34 @@ class AuthCard extends StatelessWidget {
           const SizedBox(height: 20),
           child,
         ],
+      ),
+    );
+  }
+}
+
+/// Back affordance for the full-screen auth pages (login / signup have no
+/// app bar): outlined 44×44 arrow chip, same style as the app bar's menu
+/// button. Uses `go(Home)` — these screens are entered with `go` (nothing
+/// to pop) and Home keeps Guest Mode browsing available.
+class AuthBackButton extends StatelessWidget {
+  const AuthBackButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 44,
+      height: 44,
+      child: IconButton.outlined(
+        onPressed: () => context.go(Routes.home),
+        icon: const Icon(Icons.arrow_back_rounded, size: 22),
+        tooltip: 'Back',
+        style: IconButton.styleFrom(
+          backgroundColor: Colors.white,
+          side: const BorderSide(color: DcColors.border),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
       ),
     );
   }

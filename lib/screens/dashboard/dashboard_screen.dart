@@ -91,7 +91,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: DcAppBar(),
+      // Explicit back arrow — a page with a drawer + no back stack (opened
+      // from the drawer menu) would otherwise get Flutter's auto drawer-☰
+      // on the LEFT next to DcAppBar's menu button on the RIGHT.
+      appBar: DcAppBar(leading: const DcBackLeading()),
       drawer: AppDrawer(current: Routes.dashboard),
       body: _buildBody(context),
     );

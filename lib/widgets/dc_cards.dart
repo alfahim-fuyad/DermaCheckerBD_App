@@ -104,14 +104,27 @@ class FeatureCard extends StatelessWidget {
             style: DcType.small(),
           ),
           if (linkLabel != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              linkLabel!,
-              style: DcType.body(
-                size: 13.5,
-                weight: FontWeight.w600,
-                color: DcColors.primary,
-              ),
+            const SizedBox(height: 10),
+            // Link affordance row — bolder than a bare caption and paired
+            // with a chevron so the tappable destination is obvious on
+            // mobile (the whole card is the tap target).
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    linkLabel!,
+                    style: DcType.body(
+                      size: 14,
+                      weight: FontWeight.w700,
+                      color: DcColors.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 2),
+                const Icon(Icons.chevron_right_rounded,
+                    size: 18, color: DcColors.primary),
+              ],
             ),
           ],
         ],

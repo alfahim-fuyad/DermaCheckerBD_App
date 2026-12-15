@@ -84,7 +84,11 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
 
     return Scaffold(
       drawer: AppDrawer(current: Routes.multiImage),
-      appBar: AppBar(title: const Text('Multi-Image Comparison'), actions: const [DcMenuButton()]),
+      appBar: AppBar(
+        leading: const DcBackLeading(),
+        title: const Text('Multi-Image Comparison'),
+        actions: const [DcMenuButton()],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(

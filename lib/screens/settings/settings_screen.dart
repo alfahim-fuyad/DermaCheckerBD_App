@@ -25,7 +25,11 @@ class SettingsScreen extends ConsumerWidget {
     final lang = ref.watch(localeProvider);
     return Scaffold(
       drawer: AppDrawer(current: Routes.settings),
-      appBar: AppBar(title: const Text('Settings'), actions: const [DcMenuButton()]),
+      appBar: AppBar(
+        leading: const DcBackLeading(),
+        title: const Text('Settings'),
+        actions: const [DcMenuButton()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

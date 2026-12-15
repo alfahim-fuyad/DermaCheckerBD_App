@@ -4,12 +4,15 @@
 /// (gauge + checks), reliability card, limitations, action row.
 library;
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/i18n/app_i18n.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -17,6 +20,7 @@ import '../../core/utils/formatters.dart';
 import '../../models/prediction_models.dart';
 import '../../navigation/app_router.dart';
 import '../../providers/providers.dart';
+import '../../services/guest_pdf_service.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_cards.dart';
 import '../../widgets/result_widgets.dart';
@@ -36,22 +40,48 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
   bool _loading = true;
   bool _deleting = false;
   bool _downloading = false;
+  bool _guest = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    // Post-frame: the guest branch translates the expired-state message via
+    // AppI18n, and inherited-widget lookups are not allowed in initState.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   Future<void> _load() async {
     final auth = ref.read(authProvider);
+    if (!auth.isAuthed) {
+      // Guest Mode — the temporary record lives ONLY in the in-memory
+      // guest session (nothing was saved on the server, so /api/predictions/
+      // cannot serve it). If the app restarted, the result is gone.
+      final guest = ref.read(guestSessionProvider);
+      final record = guest.getById(widget.referenceId);
+      if (record != null) {
+        setState(() {
+          _record = record;
+          _guest = true;
+          _loading = false;
+          _error = null;
+        });
+      } else {
+        setState(() {
+          _loading = false;
+          _error = T.of(context, 'guest.expired',
+              'This temporary result is no longer available. Guest Mode keeps results only while the app is open — analyze the image again, or sign in so results are saved to your account.');
+        });
+      }
+      return;
+    }
     try {
       final record = await ref
           .read(predictionServiceProvider)
           .detail(token: auth.token!, referenceId: widget.referenceId);
       setState(() {
         _record = record;
+        _guest = false;
         _loading = false;
       });
     } on ApiException catch (e) {
@@ -66,11 +96,22 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
     final auth = ref.read(authProvider);
     setState(() => _downloading = true);
     try {
-      final path = await ref.read(pdfServiceProvider).download(
-            token: auth.token!,
-            path: '/api/predictions/${widget.referenceId}/pdf/',
-            fileName: 'dermacheckerbd_${widget.referenceId}.pdf',
-          );
+      final String path;
+      if (_guest) {
+        // Guest Mode — temporary download: the PDF is generated on the
+        // device from the in-memory record and saved to the OS temp dir.
+        // Nothing is uploaded, synced or stored beyond the temp file.
+        path = await GuestPdfService.generate(
+          _record!,
+          imagePath: _record!.localImagePath,
+        );
+      } else {
+        path = await ref.read(pdfServiceProvider).download(
+              token: auth.token!,
+              path: '/api/predictions/${widget.referenceId}/pdf/',
+              fileName: 'dermacheckerbd_${widget.referenceId}.pdf',
+            );
+      }
       if (mounted) {
         setState(() => _downloading = false);
         context.openPdf(path, 'Prediction ${widget.referenceId}');
@@ -80,6 +121,13 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(e.userMessage)),
+        );
+      }
+    } catch (e) {
+      setState(() => _downloading = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
         );
       }
     }
@@ -133,14 +181,32 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
       );
     }
     if (_error != null || _record == null) {
+      final isGuestExpired = _guest || !ref.read(authProvider).isAuthed;
       return Scaffold(
         appBar: AppBar(),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text(_error ?? 'Prediction not found.',
-                style: DcType.small(color: DcColors.danger),
-                textAlign: TextAlign.center),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_error ?? 'Prediction not found.',
+                    style: DcType.small(color: DcColors.danger),
+                    textAlign: TextAlign.center),
+                if (isGuestExpired) ...[
+                  const SizedBox(height: 16),
+                  DcButton.primary(
+                    label: T.of(context, 'nav.sign_in', 'Sign In'),
+                    onPressed: () => context.go(Routes.login),
+                  ),
+                  const SizedBox(height: 10),
+                  DcButton.outline(
+                    label: T.of(context, 'guest.new_scan', 'New scan'),
+                    onPressed: () => context.go(Routes.scan),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       );
@@ -160,8 +226,14 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Eyebrow + meta + toolbar.
-            Text('SAVED ANALYSIS · SINGLE IMAGE',
-                style: DcType.eyebrow(color: DcColors.reportTeal, size: 11)),
+            Text(
+                _guest
+                    ? T.of(context, 'guest.result_eyebrow',
+                        'TEMPORARY ANALYSIS · GUEST MODE · NOT SAVED')
+                    : 'SAVED ANALYSIS · SINGLE IMAGE',
+                style: DcType.eyebrow(
+                    color: _guest ? const Color(0xFFB45309) : DcColors.reportTeal,
+                    size: 11)),
             const SizedBox(height: 6),
             Text('Prediction result', style: DcType.h1(color: DcColors.reportInk)),
             const SizedBox(height: 4),
@@ -170,24 +242,87 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
               style: DcType.xs(color: DcColors.reportMuted),
             ),
             const SizedBox(height: 14),
+            // Guest Mode: temporary-result notice + sign-in CTA.
+            if (_guest)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFFDE68A)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.bolt_outlined,
+                              size: 18, color: Color(0xFFB45309)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              T.of(context, 'guest.result_banner_title',
+                                  'Temporary result — Guest Mode'),
+                              style: DcType.small(
+                                weight: FontWeight.w700,
+                                color: const Color(0xFF92400E),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        T.of(context, 'guest.result_banner_body',
+                            'This result is NOT saved to any history. It disappears when you close the app. Sign in to save results, use the tracker and keep reports.'),
+                        style: DcType.xs(color: const Color(0xFF92400E)),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: DcButton.primary(
+                              label: T.of(
+                                  context, 'guest.sign_in_save', 'Sign in to save'),
+                              onPressed: () => context.push(Routes.login),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             Row(
               children: [
                 Expanded(
                   child: DcButton.primary(
-                    label: _downloading ? 'Preparing…' : 'Download PDF',
+                    label: _downloading
+                        ? T.of(context, 'guest.pdf_preparing', 'Preparing…')
+                        : (_guest
+                            ? T.of(context, 'guest.pdf_temp',
+                                'Download PDF (temporary)')
+                            : 'Download PDF'),
                     icon: Icons.picture_as_pdf_outlined,
                     onPressed: _downloading ? null : _downloadPdf,
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: DcButton(
-                    variant: 'outlineDanger',
-                    label: _deleting ? 'Deleting…' : 'Delete',
-                    icon: Icons.delete_outline_rounded,
-                    onPressed: _deleting ? null : _delete,
+                // The Delete action belongs to saved records only — guest
+                // results have nothing to delete on any server.
+                if (!_guest) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: DcButton(
+                      variant: 'outlineDanger',
+                      label: _deleting ? 'Deleting…' : 'Delete',
+                      icon: Icons.delete_outline_rounded,
+                      onPressed: _deleting ? null : _delete,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
             const SizedBox(height: 18),
@@ -326,6 +461,15 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
 
   Widget _recordImage(PredictionRecord r) {
     final auth = ref.read(authProvider);
+    // Guest Mode: the analyzed photo was never uploaded to storage — render
+    // the local picked file instead of a server image URL.
+    final localPath = r.localImagePath;
+    if (localPath != null && localPath.isNotEmpty) {
+      final f = File(localPath);
+      if (f.existsSync()) {
+        return Image.file(f, fit: BoxFit.cover);
+      }
+    }
     if (r.imageUrl.isEmpty) return const SizedBox.shrink();
     final url = absolutizeUrl(r.imageUrl, ref.read(apiClientProvider).dio.options.baseUrl);
     if (url.startsWith('http')) {
@@ -804,22 +948,5 @@ class _StatTile extends StatelessWidget {
   }
 }
 
-/// Probabilities sorted desc (ties keep canonical class order).
-List<MapEntry<String, double>> kOrderedProbabilities(PredictionRecord r) {
-  final entries = <MapEntry<String, double>>[];
-  for (final c in kClassOrder) {
-    entries.add(MapEntry(c, r.probabilities[c] ?? 0));
-  }
-  entries.sort((a, b) => b.value.compareTo(a.value));
-  return entries;
-}
-
-const kClassOrder = [
-  'akiec',
-  'bcc',
-  'bkl',
-  'df',
-  'mel',
-  'nv',
-  'vasc',
-];
+// kOrderedProbabilities + kClassOrder moved to core/utils/formatters.dart
+// (shared with the Guest Mode PDF report generator).

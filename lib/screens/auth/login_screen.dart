@@ -183,86 +183,105 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return Scaffold(
       backgroundColor: DcColors.bgSoft,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-            child: AuthCard(
-              badge: 'Welcome back',
-              badgeIcon: Icons.login_rounded,
-              title: 'Sign in',
-              subtitle:
-                  'Access your saved prediction history and lesion tracker.',
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    GoogleButton(onPressed: _loading ? null : _google),
-                    const SizedBox(height: 14),
-                    const OrDivider(),
-                    const SizedBox(height: 14),
-                    DcTextField(
-                      controller: _username,
-                      label: 'Username or email',
-                      hint: 'you@example.com',
-                      validator: (v) =>
-                          (v == null || v.trim().isEmpty) ? 'Enter your username or email.' : null,
-                    ),
-                    const SizedBox(height: 12),
-                    DcTextField(
-                      controller: _password,
-                      label: 'Password',
-                      obscureText: true,
-                      validator: (v) =>
-                          (v == null || v.isEmpty) ? 'Enter your password.' : null,
-                    ),
-                    if (_error != null) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: DcColors.dangerSoft,
-                          borderRadius: BorderRadius.circular(DcRadii.sm),
-                        ),
-                        child: Text(
-                          _error!,
-                          style: DcType.small(color: const Color(0xFFB91C1C)),
-                        ),
+        child: Column(
+          children: [
+            // Explicit back affordance (auth screens are entered with `go`,
+            // so there is no gesture-back stack) — leaves to Home, where
+            // Guest Mode browsing stays available.
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: AuthBackButton(),
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                  child: AuthCard(
+                    badge: 'Welcome back',
+                    badgeIcon: Icons.login_rounded,
+                    title: 'Sign in',
+                    subtitle:
+                        'Access your saved prediction history and lesion tracker.',
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          GoogleButton(onPressed: _loading ? null : _google),
+                          const SizedBox(height: 14),
+                          const OrDivider(),
+                          const SizedBox(height: 14),
+                          DcTextField(
+                            controller: _username,
+                            label: 'Username or email',
+                            hint: 'you@example.com',
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Enter your username or email.'
+                                : null,
+                          ),
+                          const SizedBox(height: 12),
+                          DcTextField(
+                            controller: _password,
+                            label: 'Password',
+                            obscureText: true,
+                            validator: (v) =>
+                                (v == null || v.isEmpty) ? 'Enter your password.' : null,
+                          ),
+                          if (_error != null) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: DcColors.dangerSoft,
+                                borderRadius: BorderRadius.circular(DcRadii.sm),
+                              ),
+                              child: Text(
+                                _error!,
+                                style:
+                                    DcType.small(color: const Color(0xFFB91C1C)),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 16),
+                          DcButton.primary(
+                            label: 'Sign in',
+                            expanded: true,
+                            onPressed: _loading ? null : _submit,
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () => context.go(Routes.forgotPassword),
+                              child: const Text('Forgot password?'),
+                            ),
+                          ),
+                          const Divider(),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'No account?',
+                                style: DcType.small(color: DcColors.textMuted),
+                              ),
+                              TextButton(
+                                onPressed: () => context.go(Routes.signup),
+                                child: const Text('Create one'),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ],
-                    const SizedBox(height: 16),
-                    DcButton.primary(
-                      label: 'Sign in',
-                      expanded: true,
-                      onPressed: _loading ? null : _submit,
                     ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () => context.go(Routes.forgotPassword),
-                        child: const Text('Forgot password?'),
-                      ),
-                    ),
-                    const Divider(),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'No account?',
-                          style: DcType.small(color: DcColors.textMuted),
-                        ),
-                        TextButton(
-                          onPressed: () => context.go(Routes.signup),
-                          child: const Text('Create one'),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

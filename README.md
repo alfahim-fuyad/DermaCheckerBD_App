@@ -33,12 +33,13 @@ No WebView, no wrapper, no second backend, no invented endpoints.
 | Skin Health Library (7 classes + articles, Bengali content) | ✅ | `/api/education/…` |
 | Warning Signs Checker (ABCDE + ugly duckling) | ✅ | `POST /api/questionnaire/` |
 | Nearby Doctors (GPS + manual geocode, radius, OSM map, results) | ✅ | `/api/doctors/search|geocode/` (server-side Geoapify key) |
-| Floating chatbot (FAB + panel, FAQ chips, typing dots, history, clear) + dedicated **Assistant tab** and drawer entry | ✅ | `/api/chat/…` (Gemini→Groq→OpenRouter cascade stays server-side) |
+| AI chat as a dedicated **Assistant tab** + drawer entry (FAQ chips, typing dots, history, clear — no floating FAB on Home) | ✅ | `/api/chat/…` (Gemini→Groq→OpenRouter cascade stays server-side) |
 | Profile (avatar initials, chips, quick stats, details grid, edit) | ✅ | `PUT /api/auth/me/` |
 | Settings, About, Privacy, How-It-Works, Photo Guide, PDF viewer | ✅ | static + extension |
 | **Five-item fixed bottom nav** (Home · Analyze · History · Assistant · Profile) | ✅ | the app's single intentional design addition |
 | **Material 3 hamburger drawer** (Home, How It Works, Features ▼ expandable, About, AI Skin Assistant, Dashboard, Profile, Sign Out; role-gated Doctor Panel) | ✅ | every main screen, current page highlighted |
 | EN / বাংলা toggle (905 site translations bundled) | ✅ | client-side, same dictionaries as the website |
+| **Guest Mode (completely temporary)** — prediction without an account, temporary result, on-device temporary PDF; history/tracker/records stay account-only | ✅ | `POST /api/ext/guest/predict/` (extension, saves nothing) — see `docs/GUEST_MODE.md` |
 
 ### Known gaps (honest list)
 
@@ -56,6 +57,11 @@ No WebView, no wrapper, no second backend, no invented endpoints.
 5. **SSE streaming chat** — the website's `/chatbot/message/stream/` is
    session+CSRF based and not exposed via `/api/`; the app uses the regular
    JSON message endpoint (identical replies).
+6. **Guest prediction needs the extension** — signed-out users run the real
+   pipeline through `POST /api/ext/guest/predict/` (backend_extensions). If
+   the extension is not deployed, the scan screen says so honestly and offers
+   Sign In (the logged-in endpoint always works). Guest PDF reports are
+   generated on-device, so they work regardless of the backend.
 
 ---
 

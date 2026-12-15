@@ -62,7 +62,11 @@ class _EducationLibraryScreenState extends ConsumerState<EducationLibraryScreen>
     final index = _index;
     return Scaffold(
       drawer: AppDrawer(current: Routes.library),
-      appBar: AppBar(title: const Text('Skin Health Library')),
+      appBar: AppBar(
+        leading: const DcBackLeading(),
+        title: const Text('Skin Health Library'),
+        actions: const [DcMenuButton()],
+      ),
       body: _loading && index == null
         ? const Center(child: CircularProgressIndicator())
         : _error != null
@@ -307,7 +311,11 @@ class _EducationClassScreenState extends ConsumerState<EducationClassScreen> {
 
     return Scaffold(
       drawer: AppDrawer(current: Routes.library),
-      appBar: AppBar(title: Text(info.code.toUpperCase()), actions: const [DcMenuButton()]),
+      appBar: AppBar(
+        leading: const DcBackLeading(),
+        title: Text(info.code.toUpperCase()),
+        actions: const [DcMenuButton()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

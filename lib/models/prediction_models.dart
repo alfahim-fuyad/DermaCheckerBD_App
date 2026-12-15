@@ -261,6 +261,11 @@ class WrongInputReport {
 }
 
 /// The full prediction record — the object every screen renders.
+///
+/// In Guest Mode the backend extension returns the same shape but saves
+/// nothing (`temporary: true`, no `image_url`/`pdf_url`). The app attaches
+/// the local picked-file path via [localImagePath] so the result screen can
+/// still show the analyzed photo without any server-side storage.
 class PredictionRecord {
   const PredictionRecord({
     required this.referenceId,
@@ -281,6 +286,8 @@ class PredictionRecord {
     this.imageUrl = '',
     this.pdfUrl = '',
     this.createdAt = '',
+    this.temporary = false,
+    this.localImagePath,
   });
 
   final String referenceId;
@@ -301,6 +308,54 @@ class PredictionRecord {
   final String imageUrl;
   final String pdfUrl;
   final String createdAt;
+
+  /// True for Guest Mode analyses — the record exists only in the app's
+  /// in-memory guest session and was never written to the database.
+  final bool temporary;
+
+  /// Local device path of the analyzed image (Guest Mode only — logged-in
+  /// records render the server-stored [imageUrl] instead).
+  final String? localImagePath;
+
+  /// True when this record is neither saved on the server nor backed by a
+  /// local preview image — i.e. it cannot be rendered at all.
+  bool get isGuestTemporary => temporary;
+
+  PredictionRecord copyWith({
+    String? referenceId,
+    String? imageName,
+    String? predictedClass,
+    String? predictedName,
+    String? category,
+    double? confidence,
+    double? confidencePercent,
+    String? createdAt,
+    bool? temporary,
+    String? localImagePath,
+  }) {
+    return PredictionRecord(
+      referenceId: referenceId ?? this.referenceId,
+      imageName: imageName ?? this.imageName,
+      patientName: patientName,
+      predictedClass: predictedClass ?? this.predictedClass,
+      predictedName: predictedName ?? this.predictedName,
+      category: category ?? this.category,
+      confidence: confidence ?? this.confidence,
+      confidencePercent: confidencePercent ?? this.confidencePercent,
+      probabilities: probabilities,
+      backend: backend,
+      qualityReport: qualityReport,
+      reliabilityReport: reliabilityReport,
+      wrongInputReport: wrongInputReport,
+      reviewStatus: reviewStatus,
+      reviewDate: reviewDate,
+      imageUrl: imageUrl,
+      pdfUrl: pdfUrl,
+      createdAt: createdAt ?? this.createdAt,
+      temporary: temporary ?? this.temporary,
+      localImagePath: localImagePath ?? this.localImagePath,
+    );
+  }
 
   factory PredictionRecord.fromJson(dynamic json) {
     if (json is! Map) {
@@ -335,6 +390,8 @@ class PredictionRecord {
       imageUrl: (json['image_url'] ?? '').toString(),
       pdfUrl: (json['pdf_url'] ?? '').toString(),
       createdAt: (json['created_at'] ?? '').toString(),
+      temporary: json['temporary'] == true,
+      localImagePath: json['local_image_path']?.toString(),
     );
   }
 }

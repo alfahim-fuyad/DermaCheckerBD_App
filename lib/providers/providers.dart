@@ -1,10 +1,12 @@
-/// Riverpod providers: single Dio client → services → auth state.
+/// Riverpod providers: single Dio client → services → auth state
+/// + the in-memory Guest Mode session (fully temporary).
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/network/api_client.dart';
 import '../core/network/session_store.dart';
+import '../models/prediction_models.dart';
 import '../models/user_models.dart';
 import '../services/auth_service.dart';
 import '../services/chat_service.dart';
@@ -37,6 +39,80 @@ final extServiceProvider =
 final pdfServiceProvider =
     Provider<PdfService>((ref) => PdfService(ref.watch(apiClientProvider)));
 
+// ---------------------------------------------------------------- guest mode
+
+/// Guest Mode session state — the ONLY place a signed-out visitor's
+/// prediction results live. Held purely in memory: no SessionStore, no
+/// database, no server-side record. Restarting the app (or signing in /
+/// out) drops everything, which is exactly the "completely temporary"
+/// behaviour Guest Mode requires.
+///
+/// Feature matrix (Guest vs Logged-in):
+/// - Skin Prediction ....... allowed (guest pipeline via /api/ext/guest/predict/)
+/// - Prediction Result ..... temporary (this store, never saved)
+/// - Prediction History .... not saved (History stays a signed-in feature)
+/// - Prediction Tracker .... unavailable (signed-in only)
+/// - PDF Report ............ temporary download (generated on-device)
+/// - Medical Records ....... unavailable (signed-in only)
+/// - Doctors / Warning Signs / Photo Guide / Library ... allowed (public)
+class GuestSession {
+  const GuestSession({
+    this.results = const {},
+    this.lastReferenceId = '',
+  });
+
+  /// Temporary results of this app session, keyed by reference id
+  /// (`GUEST-XXXXXXXX` ids issued by the backend extension).
+  final Map<String, PredictionRecord> results;
+
+  /// Most recent temporary result (drives "Your last guest analysis" UI).
+  final String lastReferenceId;
+
+  bool get isEmpty => results.isEmpty;
+  int get count => results.length;
+
+  PredictionRecord? getById(String referenceId) => results[referenceId];
+
+  PredictionRecord? get last =>
+      lastReferenceId.isEmpty ? null : results[lastReferenceId];
+
+  GuestSession withResult(PredictionRecord record) {
+    // Keep only the most recent temporary results of this session —
+    // guests never build a persistent history.
+    final next = Map<String, PredictionRecord>.from(results)
+      ..[record.referenceId] = record;
+    const int maxGuestResults = 5;
+    final overflow = next.length - maxGuestResults;
+    if (overflow > 0) {
+      final oldest = next.keys.take(overflow).toList();
+      for (final key in oldest) {
+        next.remove(key);
+      }
+    }
+    return GuestSession(
+      results: next,
+      lastReferenceId: record.referenceId,
+    );
+  }
+}
+
+/// Controller for the temporary guest session. Deliberately does NOT touch
+/// shared_preferences / secure storage — in-memory state dies with the app.
+class GuestSessionController extends Notifier<GuestSession> {
+  @override
+  GuestSession build() => const GuestSession();
+
+  void add(PredictionRecord record) {
+    state = state.withResult(record);
+  }
+
+  void clear() => state = const GuestSession();
+}
+
+final guestSessionProvider =
+    NotifierProvider<GuestSessionController, GuestSession>(
+        GuestSessionController.new);
+
 // ---------------------------------------------------------------- auth state
 
 class AuthState {
@@ -51,6 +127,11 @@ class AuthState {
   final bool bootstrapped;
 
   bool get isAuthed => token != null && token!.isNotEmpty;
+
+  /// Guest Mode = app bootstrapped but signed out. Every temporary feature
+  /// checks this flag (scan, result, PDF); every saved feature simply
+  /// requires [isAuthed].
+  bool get isGuest => bootstrapped && !isAuthed;
 
   AuthState copyWith({
     String? token,
@@ -118,6 +199,9 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<String?> login(String usernameOrEmail, String password) async {
+    // Guest Mode is completely temporary: signing in discards every
+    // unsaved (in-memory) guest result. Guests are told this in the UI.
+    ref.read(guestSessionProvider.notifier).clear();
     final token = await ref
         .read(authServiceProvider)
         .login(usernameOrEmail, password);
@@ -131,6 +215,8 @@ class AuthController extends Notifier<AuthState> {
     required String password,
     Map<String, dynamic>? profile,
   }) async {
+    // A new account never inherits temporary guest results.
+    ref.read(guestSessionProvider.notifier).clear();
     final user = await ref.read(authServiceProvider).signup(
           username: username,
           password: password,
@@ -140,7 +226,12 @@ class AuthController extends Notifier<AuthState> {
     state = AuthState(token: token, user: user, bootstrapped: true);
   }
 
-  Future<void> logout() => _clearCredentials();
+  Future<void> logout() async {
+    // Signing out also drops any in-memory guest results from before/after
+    // the session — the temporary store never bridges accounts.
+    ref.read(guestSessionProvider.notifier).clear();
+    await _clearCredentials();
+  }
 
   Future<void> refreshUser() async {
     final token = state.token;

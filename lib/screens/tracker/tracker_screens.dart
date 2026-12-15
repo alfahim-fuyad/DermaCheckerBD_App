@@ -91,7 +91,11 @@ class _TrackerIndexScreenState extends ConsumerState<TrackerIndexScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       drawer: AppDrawer(current: Routes.tracker),
-      appBar: AppBar(actions: const [DcMenuButton()]),
+      appBar: AppBar(
+        leading: const DcBackLeading(),
+        title: const Text('Lesion Follow-up Tracker'),
+        actions: const [DcMenuButton()],
+      ),
       body: _loading && records == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(

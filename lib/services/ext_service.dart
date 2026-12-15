@@ -14,6 +14,7 @@ import '../core/config/app_config.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_exception.dart';
 import '../models/app_models.dart';
+import '../models/prediction_models.dart';
 
 /// Raised when the backend extension is not deployed (404/501 from the API).
 class ExtensionUnavailable implements Exception {
@@ -107,6 +108,40 @@ class ExtService {
       return data;
     } on ApiException catch (e) {
       if (_unavailable(e) != null) throw ExtensionUnavailable('The Smart Photo Guide quality check');
+      rethrow;
+    }
+  }
+
+  /// POST /api/ext/guest/predict/ — multipart `image` (+ optional
+  /// `image_name`). Guest Mode pipeline: the SAME real services the
+  /// logged-in upload runs (skin gate → wrong-input → quality → model
+  /// prediction → reliability), but the backend SAVES NOTHING — no
+  /// record, no image file, no tracker row. The returned record is
+  /// `temporary: true` and lives only in the app's in-memory guest
+  /// session until the app is closed or the user signs in.
+  Future<PredictionRecord> guestPredict({
+    required String filePath,
+    String? imageName,
+    void Function(int sent, int total)? onProgress,
+  }) async {
+    try {
+      final data = await _client.upload(
+        '/api/ext/guest/predict/',
+        token: null,
+        filePath: filePath,
+        field: 'image',
+        fields: {
+          if (imageName != null && imageName.isNotEmpty)
+            'image_name': imageName,
+        },
+        overrideBase: _extBase,
+        onProgress: onProgress,
+      );
+      return PredictionRecord.fromJson(data);
+    } on ApiException catch (e) {
+      if (_unavailable(e) != null) {
+        throw ExtensionUnavailable('Guest Mode prediction');
+      }
       rethrow;
     }
   }

@@ -97,6 +97,7 @@ class HomeScreen extends StatelessWidget {
               Center(
                 child: DcButton.primary(
                   label: t('home.how.cta', 'Try the upload'),
+                  icon: Icons.center_focus_strong_outlined,
                   onPressed: () => context.go(Routes.scan),
                 ),
               ),
@@ -108,7 +109,7 @@ class HomeScreen extends StatelessWidget {
               eyebrowIcon: Icons.grid_view_outlined,
               title: t('home.features.title', 'A complete, practical toolkit'),
               lead: t('home.features.subtitle',
-                  'Six concrete features that go beyond basic image upload and prediction.'),
+                  'Five concrete features that go beyond basic image upload and prediction.'),
             ),
             const SizedBox(height: 18),
             _twoByTwo(
@@ -146,34 +147,21 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: FeatureCard(
-                    icon: Icons.chat_bubble_outline_rounded,
-                    title: t('home.feature.chatbot.title', 'Gemini AI Assistant'),
-                    description: t('home.feature.chatbot.desc',
-                        'A floating chatbot explains terms, confidence, and limitations in plain English or Bangla. Never diagnoses.'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FeatureCard(
-                    icon: Icons.playlist_add_check_rounded,
-                    title: t('home.feature.doctor_panel.title', 'Doctor Panel'),
-                    description: t('home.feature.doctor_panel.desc',
-                        'Authorized doctors and administrators can review follow-up cases, update case status, and generate serial reports.'),
-                    linkLabel: t('home.feature.doctor_panel.link', 'Open Doctor Panel'),
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                        content: Text(
-                            'Doctor Panel is a staff-only workspace available on the DermaCheckerBD website.'),
-                      ));
-                    },
-                  ),
-                ),
-              ],
+            // Doctor Panel — full-width card (the Gemini AI Assistant card
+            // was removed from Home; the assistant lives in its dedicated
+            // bottom-navigation tab).
+            FeatureCard(
+              icon: Icons.playlist_add_check_rounded,
+              title: t('home.feature.doctor_panel.title', 'Doctor Panel'),
+              description: t('home.feature.doctor_panel.desc',
+                  'Authorized doctors and administrators can review follow-up cases, update case status, and generate serial reports.'),
+              linkLabel: t('home.feature.doctor_panel.link', 'Open Doctor Panel'),
+              onTap: () {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                  content: Text(
+                      'Doctor Panel is a staff-only workspace available on the DermaCheckerBD website.'),
+                ));
+              },
             ),
           ]),
           _bgSoft(
@@ -258,7 +246,7 @@ class HomeScreen extends StatelessWidget {
               _faq(
                 q: t('home.faq.q3', 'Is my image sent to the chatbot?'),
                 a: t('home.faq.a3',
-                    "No. The floating chatbot only receives text. Image bytes are processed by the Django backend's model service and are not forwarded to the Gemini API unless you explicitly share a prediction summary in chat — and even then, only the text summary is sent, not the image."),
+                    "No. The AI assistant (Assistant tab) only receives text. Image bytes are processed by the Django backend's model service and are not forwarded to the Gemini API unless you explicitly share a prediction summary in chat — and even then, only the text summary is sent, not the image."),
               ),
               _faq(
                 q: t('home.faq.q4', 'Can DermaCheckerBD Diagnose Skin Cancer?'),

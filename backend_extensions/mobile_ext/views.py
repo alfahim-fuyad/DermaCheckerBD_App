@@ -10,9 +10,11 @@ from __future__ import annotations
 import base64
 import io
 import logging
+import uuid
 
 import PIL.Image
 from django.http import HttpResponse
+from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -119,6 +121,86 @@ def quality_check_view(request):
         "enhancement": enhancement,
         "preview": _preview(pil),
     })
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def guest_predict_view(request):
+    """POST /api/ext/guest/predict/ — multipart `image` (+ optional
+    `image_name`). Guest Mode endpoint.
+
+    Runs the SAME real pipeline as the logged-in upload — skin gate →
+    wrong-input validation → image quality → ResNet50 prediction →
+    reliability check — by reusing the existing services (the reliability
+    service runs the model on the original image and all transforms, which
+    gives the guest the exact quality/stability evidence the result screen
+    renders). Unlike /api/predictions/upload/ NOTHING is saved: no
+    PredictionRecord, no image file, no tracker row. The response is a
+    PredictionRecord-shaped dict with `temporary: true` and a `GUEST-`
+    reference id; the app keeps it in memory only (Guest Mode = completely
+    temporary: result shown once, never in history).
+    """
+    f = request.FILES.get("image")
+    if f is None:
+        return _error("missing_image", "No image was uploaded.")
+    raw, err = _read_upload(f)
+    if err:
+        return err
+    pil, err = _load_pil(raw)
+    if err:
+        return err
+
+    image_name = (request.data.get("image_name") or "").strip()[:120]
+    if not image_name:
+        image_name = (f.name or "guest-upload").rsplit(".", 1)[0][:120]
+
+    try:
+        quality = ImageQualityService.assess_pil(pil)
+    except Exception:
+        logger.exception("Guest Mode quality assessment failed.")
+        return _error("quality_failed", "Quality assessment failed.", status=502)
+
+    try:
+        reliability = ReliabilityService.assess_pil(pil)
+    except PredictionError as exc:
+        return _error("model_unavailable", str(exc) or "Model unavailable.", status=503)
+    except Exception:
+        logger.exception("Guest Mode prediction failed.")
+        return _error("prediction_failed", "Prediction failed.", status=502)
+
+    wrong, _ = WrongInputService.validate_bytes(raw)
+
+    rel = reliability.as_dict()
+    original = rel.get("original") or {}
+    try:
+        confidence = float(original.get("confidence") or 0)
+    except (TypeError, ValueError):
+        confidence = 0.0
+
+    record = {
+        "reference_id": "GUEST-" + uuid.uuid4().hex[:8].upper(),
+        "image_name": image_name,
+        "patient_name": "",
+        "predicted_class": str(original.get("predicted_class") or ""),
+        "predicted_name": str(original.get("predicted_name") or ""),
+        "category": str(original.get("category") or ""),
+        "confidence": confidence,
+        "confidence_percent": round(confidence * 100, 1),
+        "probabilities": original.get("probabilities") or {},
+        "backend": str(original.get("backend") or ""),
+        "quality_report": quality.as_dict(),
+        "reliability_report": rel,
+        "wrong_input_report": wrong.as_dict(),
+        "review_status": "pending",
+        "review_date": None,
+        "image_url": "",
+        "pdf_url": "",
+        "created_at": timezone.now().isoformat(),
+        # Guest Mode markers — nothing about this analysis is persisted.
+        "temporary": True,
+        "guest_mode": True,
+    }
+    return Response(record)
 
 
 @api_view(["POST"])

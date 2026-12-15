@@ -57,12 +57,17 @@ class DcAppBar extends ConsumerWidget implements PreferredSizeWidget {
     // pushed pages. Pass false on hosts with their own leading chrome (the
     // main shell) so AppBar doesn't auto-add a second ☰ on the left.
     this.implyLeading = true,
+    // Explicit leading widget (e.g. DcBackLeading) — when set it replaces
+    // the automatic leading entirely, so a page with a drawer NEVER gets
+    // Flutter's auto drawer-☰ on the left next to the right-side menu.
+    this.leading,
   });
 
   final Widget? title;
   final bool showMenu;
   final PreferredSizeWidget? bottom;
   final bool implyLeading;
+  final Widget? leading;
 
   @override
   Size get preferredSize =>
@@ -72,7 +77,8 @@ class DcAppBar extends ConsumerWidget implements PreferredSizeWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return AppBar(
       toolbarHeight: 64,
-      automaticallyImplyLeading: implyLeading,
+      automaticallyImplyLeading: implyLeading && leading == null,
+      leading: leading,
       backgroundColor: Colors.white.withValues(alpha: 0.92),
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -477,6 +483,34 @@ class _NavItemTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Explicit leading back arrow for pages that attach an AppDrawer. Flutter's
+/// automatic leading falls back to a drawer hamburger (☰) whenever the
+/// Scaffold has a drawer AND there is no route to pop — which happens on
+/// every page opened from the drawer menu (drawer items navigate with
+/// `go`, so the page is the only stack entry). That auto-☰ appeared on the
+/// LEFT while DcMenuButton already draws a ☰ on the RIGHT: a double
+/// hamburger. Pinning this arrow guarantees exactly ONE menu icon per
+/// page — on the right. Pops when a back stack exists, otherwise goes
+/// Home (drawer-opened pages have no back stack).
+class DcBackLeading extends StatelessWidget {
+  const DcBackLeading({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.home);
+        }
+      },
+      icon: const Icon(Icons.arrow_back_rounded),
+      tooltip: 'Back',
     );
   }
 }

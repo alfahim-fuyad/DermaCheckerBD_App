@@ -21,7 +21,11 @@ class HowItWorksScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       drawer: AppDrawer(current: Routes.howItWorks),
-      appBar: AppBar(title: const Text('How It Works'), actions: const [DcMenuButton()]),
+      appBar: AppBar(
+        leading: const DcBackLeading(),
+        title: const Text('How It Works'),
+        actions: const [DcMenuButton()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -80,7 +84,7 @@ class HowItWorksScreen extends StatelessWidget {
             image: 'assets/images/hiw_6.jpg',
             title: 'AI assistant',
             body:
-                'The floating chatbot explains terms, confidence and limitations in English or Bangla. It never diagnoses and never receives your image bytes.',
+                'The AI assistant (Assistant tab) explains terms, confidence and limitations in English or Bangla. It never diagnoses and never receives your image bytes.',
           ),
           _step(
             context,

@@ -95,7 +95,11 @@ class _ReliabilityCheckScreenState
 
     return Scaffold(
       drawer: AppDrawer(current: Routes.reliability),
-      appBar: AppBar(title: const Text('AI Reliability Check'), actions: const [DcMenuButton()]),
+      appBar: AppBar(
+        leading: const DcBackLeading(),
+        title: const Text('AI Reliability Check'),
+        actions: const [DcMenuButton()],
+      ),
       body: Stack(
         children: [
           SingleChildScrollView(
@@ -409,7 +413,14 @@ class _ReliabilityDashboardScreenState
     }
     if (_error != null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Reliability dashboard'), actions: const [DcMenuButton()]),
+        // Drawer attached so the right-side menu button works on this
+        // state too (same app bar as the loaded state below).
+        drawer: AppDrawer(current: Routes.reliabilityDashboard),
+        appBar: AppBar(
+          leading: const DcBackLeading(),
+          title: const Text('Reliability dashboard'),
+          actions: const [DcMenuButton()],
+        ),
         body: DcError(message: _error!, onRetry: _load),
       );
     }
@@ -432,7 +443,11 @@ class _ReliabilityDashboardScreenState
 
     return Scaffold(
       drawer: AppDrawer(current: Routes.reliabilityDashboard),
-      appBar: AppBar(title: const Text('Reliability dashboard'), actions: const [DcMenuButton()]),
+      appBar: AppBar(
+        leading: const DcBackLeading(),
+        title: const Text('Reliability dashboard'),
+        actions: const [DcMenuButton()],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(

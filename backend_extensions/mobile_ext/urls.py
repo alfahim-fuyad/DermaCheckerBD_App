@@ -8,6 +8,8 @@ app_name = "mobile_ext"
 urlpatterns = [
     # Smart Photo Guide — quality check without saving a prediction.
     path("quality/check/", views.quality_check_view, name="quality_check"),
+    # Guest Mode — full real pipeline, saves NOTHING (temporary result).
+    path("guest/predict/", views.guest_predict_view, name="guest_predict"),
     # AI Reliability Check — standalone.
     path("reliability/check/", views.reliability_check_view, name="reliability_check"),
     # Multi-Image Comparison.

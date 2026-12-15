@@ -1,6 +1,9 @@
 /// Buttons replicating the website's .app-btn-* styles:
 /// primary = teal gradient (135°) + white text + colored shadow,
 /// secondary = soft blue, outline = 1.5px teal, outline-danger = red.
+/// Sizing follows mobile touch guidelines: 48dp height, 12dp radius,
+/// 22dp horizontal padding, 15.5sp label — comfortable tap targets on
+/// phones without changing the visual language.
 library;
 
 import 'package:flutter/material.dart';
@@ -113,14 +116,14 @@ class DcButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 18, color: textColor),
+          Icon(icon, size: 19, color: textColor),
           const SizedBox(width: 8),
         ],
         Flexible(
           child: Text(
             label,
             style: DcType.body(
-              size: 15.2,
+              size: 15.5,
               weight: FontWeight.w600,
               color: textColor,
             ),
@@ -140,16 +143,16 @@ class DcButton extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: _enabled ? onPressed : null,
-          borderRadius: BorderRadius.circular(DcRadii.sm),
+          borderRadius: BorderRadius.circular(DcRadii.md),
           child: Opacity(
             opacity: _enabled ? 1 : 0.55,
             child: Ink(
-              height: 44,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
               decoration: BoxDecoration(
                 color: bgColor,
                 gradient: gradient,
-                borderRadius: BorderRadius.circular(DcRadii.sm),
+                borderRadius: BorderRadius.circular(DcRadii.md),
                 border: Border.fromBorderSide(side),
                 boxShadow: _enabled ? shadow : null,
               ),
@@ -179,13 +182,13 @@ class GoogleButton extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(DcRadii.sm),
+        borderRadius: BorderRadius.circular(DcRadii.md),
         child: Ink(
-          height: 44,
+          height: 48,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(DcRadii.sm),
+            borderRadius: BorderRadius.circular(DcRadii.md),
             border: Border.all(color: DcColors.border),
             boxShadow: const [
               BoxShadow(

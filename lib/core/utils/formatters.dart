@@ -3,6 +3,9 @@ library;
 
 import 'package:intl/intl.dart';
 
+import '../constants/app_constants.dart';
+import '../../models/prediction_models.dart';
+
 class Fmt {
   Fmt._();
 
@@ -82,6 +85,27 @@ String absolutizeUrl(String url, String base) {
   if (url.startsWith('http://') || url.startsWith('https://')) return url;
   if (url.startsWith('/')) return '$base$url';
   return '$base/$url';
+}
+
+/// Probabilities sorted desc (ties keep canonical class order).
+/// Shared by the prediction result screen and the guest PDF report.
+const List<String> kClassOrder = [
+  'akiec',
+  'bcc',
+  'bkl',
+  'df',
+  'mel',
+  'nv',
+  'vasc',
+];
+
+List<MapEntry<String, double>> kOrderedProbabilities(PredictionRecord r) {
+  final entries = <MapEntry<String, double>>[];
+  for (final c in kClassOrder) {
+    entries.add(MapEntry(c, r.probabilities[c] ?? 0));
+  }
+  entries.sort((a, b) => b.value.compareTo(a.value));
+  return entries;
 }
 
 /// Password strength validation mirroring Django's AUTH_PASSWORD_VALIDATORS

@@ -154,7 +154,11 @@ class _DoctorsScreenState extends ConsumerState<DoctorsScreen> {
     final result = _result;
     return Scaffold(
       drawer: AppDrawer(current: Routes.doctors),
-      appBar: AppBar(title: const Text('Find nearby dermatologists & hospitals'), actions: const [DcMenuButton()]),
+      appBar: AppBar(
+        leading: const DcBackLeading(),
+        title: const Text('Find nearby dermatologists & hospitals'),
+        actions: const [DcMenuButton()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

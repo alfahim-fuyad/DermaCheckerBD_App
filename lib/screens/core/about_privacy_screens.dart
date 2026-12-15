@@ -26,7 +26,11 @@ class AboutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       drawer: AppDrawer(current: Routes.about),
-      appBar: AppBar(title: const Text('About'), actions: const [DcMenuButton()]),
+      appBar: AppBar(
+        leading: const DcBackLeading(),
+        title: const Text('About'),
+        actions: const [DcMenuButton()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -67,7 +71,7 @@ class AboutScreen extends StatelessWidget {
           _section('What the project is for',
               'DermaCheckerBD combines a fine-tuned ResNet50 skin-lesion classifier (HAM10000) with practical transparency features: image-quality checks, prediction-stability analysis, multi-image disagreement detection, a lesion follow-up tracker and educational content. It was built by AL Fahim Fuad and his team as a CSE capstone project at East West University.'),
           _section('What the app offers',
-              'Smart Photo Guide · Skin Image Prediction · AI Reliability Check · Reliability Dashboard · Multi-Image Comparison · Lesion Follow-up Tracker · Skin Health Library · Warning Signs Checker · Nearby Doctors Finder · Floating AI assistant — all reproduced natively in this app from the website.'),
+              'Smart Photo Guide · Skin Image Prediction · AI Reliability Check · Reliability Dashboard · Multi-Image Comparison · Lesion Follow-up Tracker · Skin Health Library · Warning Signs Checker · Nearby Doctors Finder · AI Skin Assistant — all reproduced natively in this app from the website.'),
           _section('Responsible use',
               'Every prediction is unverified and may be wrong. The model can be wrong even when it produces a high confidence score. Stability and multi-image agreement describe the model\u2019s behaviour, not whether the prediction is medically correct. If a lesion is changing, bleeding, growing, or otherwise concerning, please consult a qualified dermatologist promptly.'),
           Padding(
@@ -182,7 +186,11 @@ class PrivacyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       drawer: AppDrawer(current: Routes.privacy),
-      appBar: AppBar(title: const Text('Privacy & Disclaimer'), actions: const [DcMenuButton()]),
+      appBar: AppBar(
+        leading: const DcBackLeading(),
+        title: const Text('Privacy & Disclaimer'),
+        actions: const [DcMenuButton()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

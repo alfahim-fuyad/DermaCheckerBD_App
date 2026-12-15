@@ -35,6 +35,9 @@ dependencies:
   path_provider: ^2.1.5
   flutter_pdfview: ^1.4.0+2
 
+  # Guest Mode temporary PDF report — generated locally on the device.
+  pdf: ^3.11.2
+
   # Charts on dashboard / result / reliability screens.
   fl_chart: ^0.71.0
 

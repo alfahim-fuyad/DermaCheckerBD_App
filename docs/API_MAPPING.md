@@ -57,13 +57,15 @@ and against the live site (`https://dermacheckerbd.hostless.app/healthz/`,
 
 | Endpoint | Reuses | Screen |
 |---|---|---|
+| `POST /api/ext/guest/predict/` | `validate_skin_image` + `WrongInputService` + `ImageQualityService` + `ReliabilityService` (model run) — **saves nothing** | Scan (Guest Mode) → temporary Result |
 | `POST /api/ext/quality/check/` | `ImageQualityService` + `ImageEnhancementService` | Photo Guide |
 | `POST /api/ext/reliability/check/` | `validate_skin_image` + `WrongInputService` + `ReliabilityService` | Reliability Check |
 | `POST /api/ext/multi/compare/` | `validate_skin_image` + `WrongInputService` + `MultiImageService` | Multi-Image |
 | `GET /api/ext/tracker/<id>/pdf/` | `apps.tracker.views.summary_pdf_view` | Tracker PDF |
 
 Graceful degradation: on 404/501 the app raises `ExtensionUnavailable` and the
-screens show the exact reason + a path forward (never fake data).
+screens show the exact reason + a path forward (never fake data). Guest Mode
+details: docs/GUEST_MODE.md.
 
 ## 4. Response shapes (key fields)
 
