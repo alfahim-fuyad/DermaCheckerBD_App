@@ -21,8 +21,14 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # setup-android v3 now fails with "Failed to find package 'tools'"
+      # (Google removed the deprecated `tools` package from the SDK
+      # repository — see android-actions/setup-android#537). v4 with an
+      # explicit package list avoids requesting the retired `tools`.
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
