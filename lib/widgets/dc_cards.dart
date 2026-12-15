@@ -156,24 +156,29 @@ class AppBadge extends StatelessWidget {
         color: background,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 13, color: color),
-            const SizedBox(width: 5),
-          ],
-          Text(
-            label.toUpperCase(),
-            style: TextStyle(
-              fontFamily: DcType.bodyFamily,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.5,
-              color: color,
+      // Long eyebrow labels (localised text) must scale down inside the
+      // pill instead of overflowing it on narrow screens.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 13, color: color),
+              const SizedBox(width: 5),
+            ],
+            Text(
+              label.toUpperCase(),
+              style: TextStyle(
+                fontFamily: DcType.bodyFamily,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+                color: color,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -287,17 +292,26 @@ class StatBlock extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              value,
-              style: DcType.heading(
-                26,
-                weight: FontWeight.w800,
-                color: valueColor,
+            // Three-across stat rows get ~80px of content width per block
+            // on a phone — scale the value down to fit instead of letting
+            // the fixed heading size clip ("87/100" at 26px overflows).
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: DcType.heading(
+                  22,
+                  weight: FontWeight.w800,
+                  color: valueColor,
+                ),
               ),
             ),
             const SizedBox(height: 2),
             Text(
               label.toUpperCase(),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: DcType.xs(
                 color: DcColors.textMuted,
                 weight: FontWeight.w700,

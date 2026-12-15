@@ -77,13 +77,19 @@ class DcBrandRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        DcLogo(size: logoSize),
-        const SizedBox(width: 10),
-        DcWordmark(fontSize: fontSize),
-      ],
+    // Scale down as a whole when the slot is too narrow (e.g. the app-bar
+    // title area next to a back arrow + menu button on small phones) —
+    // the plain Row overflowed the title box by ~90px in narrow layouts.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DcLogo(size: logoSize),
+          const SizedBox(width: 10),
+          DcWordmark(fontSize: fontSize),
+        ],
+      ),
     );
   }
 }

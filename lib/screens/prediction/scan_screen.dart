@@ -212,8 +212,6 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   @override
   Widget build(BuildContext context) {
     String t(String k, String v) => T.of(context, k, v);
-    final auth = ref.watch(authProvider);
-    final isGuest = !auth.isAuthed;
     final classes = kHamClasses
         .map((c) => (code: c, name: kHamClassNames[c]!, cat: kHamClassCategory[c]!))
         .toList();
@@ -240,49 +238,6 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 style: DcType.small(),
               ),
               const SizedBox(height: 16),
-              // Guest Mode banner — the result will be temporary.
-              if (isGuest)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF0F9FF),
-                      borderRadius: BorderRadius.circular(DcRadii.md),
-                      border: Border.all(color: const Color(0xFFBAE6FD)),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.bolt_outlined,
-                            size: 20, color: Color(0xFF0369A1)),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                t('guest.scan_banner_title',
-                                    'Guest Mode — temporary result'),
-                                style: DcType.small(
-                                  weight: FontWeight.w700,
-                                  color: const Color(0xFF075985),
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                t('guest.scan_banner_body',
-                                    'You can analyze an image without an account. The result is shown once and is NOT saved to history — it disappears when you close the app. Sign in to save results, track lesions and keep reports.'),
-                                style: DcType.xs(color: const Color(0xFF075985)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 14),

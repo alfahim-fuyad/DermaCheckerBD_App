@@ -69,11 +69,17 @@ class _HomeCarouselState extends State<HomeCarousel> {
     String t(String k, String v) => T.of(context, k, v);
     return LayoutBuilder(builder: (context, box) {
       // Image area scales with width (4:3); the title block is fixed.
-      final visualH = (box.maxWidth - 88) * 3 / 4;
+      // The card's inner width is maxWidth − 32 (outer 16 padding) − 28
+      // (container 14 padding) = maxWidth − 60 — the previous −88 base
+      // computed the visual area 21px too short and every slide clipped
+      // its bottom by ~22px.
+      final visualH = (box.maxWidth - 60) * 3 / 4;
       return Column(
         children: [
           SizedBox(
-            height: visualH + 118,
+            // ceilToDouble: the 4:3 aspect height can be fractional —
+            // rounding DOWN left a 0.5px column overflow.
+            height: visualH.ceilToDouble() + 118,
             child: Listener(
               onPointerDown: (_) => _pause(),
               onPointerUp: (_) => _start(),
@@ -504,9 +510,15 @@ class _SlideAnalysisState extends State<_SlideAnalysis>
                   children: [
                     Row(
                       children: [
-                        _chip('nv · top class (demo)',
-                            background: DcColors.warning.withValues(alpha: .18),
-                            color: DcColors.confWarnText),
+                        // flex:1 + loose fit — the long chip shares space
+                        // with the spacer instead of forcing the row past
+                        // its box on narrow widths (ellipsis engages).
+                        Flexible(
+                          child: _chip('nv · top class (demo)',
+                              background:
+                                  DcColors.warning.withValues(alpha: .18),
+                              color: DcColors.confWarnText),
+                        ),
                         const Spacer(),
                         _chip('87%',
                             background: DcColors.primarySoft,

@@ -14,7 +14,6 @@ import '../../navigation/app_router.dart';
 import '../../widgets/app_chrome.dart';
 import '../../widgets/app_drawer.dart';
 import '../../widgets/brand.dart';
-import '../../providers/providers.dart';
 import '../../widgets/dc_cards.dart';
 
 class HomeShell extends ConsumerStatefulWidget {
@@ -95,20 +94,8 @@ class DcBrandRowInline extends StatelessWidget {
       children: [
         const DcBrandRow(),
         const Spacer(),
-        // Small dashboard shortcut when signed in (site navbar parity).
-        Consumer(builder: (context, ref, _) {
-          final auth = ref.watch(authProvider);
-          if (!auth.isAuthed) return const SizedBox.shrink();
-          return Padding(
-            padding: const EdgeInsets.only(right: 44),
-            child: IconButton(
-              visualDensity: VisualDensity.compact,
-              onPressed: () => context.go(Routes.dashboard),
-              icon: const Icon(Icons.space_dashboard_outlined, size: 22),
-              tooltip: 'Dashboard',
-            ),
-          );
-        }),
+        // The dashboard shortcut next to the logo was removed per design
+        // review — the dashboard stays reachable from the drawer menu.
       ],
     );
   }

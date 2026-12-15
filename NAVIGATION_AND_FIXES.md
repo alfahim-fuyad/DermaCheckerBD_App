@@ -1,5 +1,60 @@
 # DermaCheckerBD — dashboard / Smart Photo Guide / system-back fixes
 
+## 4. Round 2 — homepage, guest option, and the real dashboard bug
+
+### Dashboard blank white card (root cause found by rendering the screen)
+
+The dashboard layout was collapsing during layout: `_quickActionGrid` used
+`Row(crossAxisAlignment: CrossAxisAlignment.stretch)` inside the
+`SingleChildScrollView` (unbounded height) → "BoxConstraints forces an
+infinite height" → **330 cascading layout exceptions** → in a release
+build the failed region paints as one big blank white card covering the
+top of the dashboard and hiding the content. Fixed by wrapping each
+quick-action row in `IntrinsicHeight` (equal-height tiles preserved).
+
+Verified by headless render: `flutter test test/dashboard_golden_test.dart
+--update-goldens` renders the signed-in dashboard with fake data — before
+the fix: 330 exceptions; after: **0 exceptions, clean render** (golden
+image at `test/goldens/dashboard_phone.png`).
+
+Also fixed while rendering: `DcBrandRow` (logo + wordmark) could overflow
+its app-bar title slot by ~90px on narrow layouts — now scales down as a
+whole (`FittedBox`) instead of clipping.
+
+### Homepage fixes
+
+- **Dashboard button next to the logo removed** (the small
+  `space_dashboard` shortcut in the Home app bar, `DcBrandRowInline`). The
+  dashboard stays reachable from the drawer menu.
+- **Interactive preview stat cards** (`StatBlock`): the value used a fixed
+  26px heading inside ~80px cards — "87/100" overflowed. Now 22px with
+  `FittedBox(scaleDown)` + 2-line labels, applied to every stat row (home,
+  reliability, multi-image).
+- **Feature carousel clipped ~22px at the bottom of every slide**: the
+  slide height formula used `maxWidth − 88` but the real card padding is
+  `maxWidth − 60` → every slide was computed 21px too short. Fixed the
+  base and added `ceilToDouble()` for the fractional 4:3 height.
+- **"nv · top class (demo)" chip row** could overflow 24px on narrow
+  widths — the long chip is now flex-sized (ellipsis engages when tight).
+- **AppBadge pill** (hero eyebrow) now scales down long labels instead of
+  overflowing on narrow screens.
+
+### Guest user option removed
+
+The guest-mode UI surfaces were removed; signed-out visitors now see plain
+Sign in affordances:
+
+- drawer: "Guest Mode is on" note card removed (Sign In entry kept),
+- scan screen: "Guest Mode — temporary result" banner removed,
+- Profile (signed out): retitled from "You are browsing as a guest" to
+  "Sign in to your account".
+
+Note: the signed-out fallback flows themselves still function (they are
+state handling, not user-facing guest options). If you want guest mode
+fully disabled (require sign-in before any scan), that is a separate
+routing change — ask for it and it will be wired into the same go_router
+setup.
+
 ## 1. Dashboard — app did not build (compile error)
 
 `_dailyBar` passed `.clamp(1, 50)` (static type `num`) to fl_chart's

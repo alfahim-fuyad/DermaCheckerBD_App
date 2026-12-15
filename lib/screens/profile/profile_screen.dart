@@ -134,7 +134,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: 40),
             EmptyState(
               icon: Icons.person_outline_rounded,
-              title: t('guest.drawer_note_title', 'You are browsing as a guest'),
+              title: t('app.profile.signin_title',
+                  'Sign in to your account'),
               subtitle: t('app.profile.guest_sub',
                   'Sign in to see your profile, prediction history and lesion tracker.'),
               action: Row(

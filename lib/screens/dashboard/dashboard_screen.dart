@@ -503,17 +503,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         for (var r = 0; r < (actions.length + 1) ~/ 2; r++)
           Padding(
             padding: EdgeInsets.only(bottom: r < (actions.length + 1) ~/ 2 - 1 ? 10 : 0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: tile(r * 2)),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: r * 2 + 1 < actions.length
-                      ? tile(r * 2 + 1)
-                      : const SizedBox(),
-                ),
-              ],
+            // IntrinsicHeight gives the stretch-aligned Row a bounded
+            // height (the dashboard lives inside a scroll view with
+            // unbounded height — plain stretch threw
+            // "BoxConstraints forces an infinite height" and blanked the
+            // whole dashboard layout in release builds).
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: tile(r * 2)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: r * 2 + 1 < actions.length
+                        ? tile(r * 2 + 1)
+                        : const SizedBox(),
+                  ),
+                ],
+              ),
             ),
           ),
       ],
