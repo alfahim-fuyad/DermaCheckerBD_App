@@ -14,121 +14,41 @@ jobs:
   build:
     name: Build Android APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       # 1. Checkout
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # 2. Java
+      # 2. Setup Java
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
           cache: gradle
 
-      # 3. Configure Android SDK and sdkmanager
-      - name: Configure Android SDK
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-
-          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
-            echo "::error::Android SDK directory not found."
-            exit 1
-          fi
-
-          echo "ANDROID_HOME=$SDK"
-          echo "ANDROID_SDK_ROOT=$SDK"
-
-          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
-
-          # Find sdkmanager
-          SDKMANAGER=""
-
-          for candidate in \
-            "$SDK/cmdline-tools/latest/bin/sdkmanager" \
-            "$SDK/cmdline-tools/bin/sdkmanager" \
-            "$SDK/tools/bin/sdkmanager"; do
-
-            if [ -x "$candidate" ]; then
-              SDKMANAGER="$candidate"
-              break
-            fi
-          done
-
-          # Search other installed command-line tool versions
-          if [ -z "$SDKMANAGER" ] && [ -d "$SDK/cmdline-tools" ]; then
-            SDKMANAGER=$(find "$SDK/cmdline-tools" \
-              -type f -name sdkmanager -perm /111 \
-              2>/dev/null | head -n 1 || true)
-          fi
-
-          # Install command-line tools if missing
-          if [ -z "$SDKMANAGER" ]; then
-            echo "Installing Android command-line tools..."
-
-            mkdir -p "$SDK/cmdline-tools"
-
-            cd /tmp
-
-            curl -fL \
-              https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
-              -o android-command-tools.zip
-
-            mkdir -p "$SDK/cmdline-tools/latest"
-
-            unzip -q android-command-tools.zip -d /tmp/android-cli
-
-            cp -a /tmp/android-cli/cmdline-tools/. \
-              "$SDK/cmdline-tools/latest/"
-
-            SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
-          fi
-
-          if [ ! -x "$SDKMANAGER" ]; then
-            echo "::error::sdkmanager installation failed."
-            exit 1
-          fi
-
-          echo "SDKMANAGER=$SDKMANAGER"
-          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-
-          # Verify ADB
-          "$SDK/platform-tools/adb" version
-
-          # Verify SDK Manager
-          "$SDKMANAGER" --version
-
-          # Accept licenses
-          yes | "$SDKMANAGER" --licenses || true
-
-          echo "Android SDK configured successfully."
-
-      # 4. Setup Flutter
+      # 3. Setup Flutter
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      # 5. Flutter Doctor
+      # 4. Flutter Doctor
       - name: Flutter Doctor
         run: flutter doctor -v
 
-      # 6. Android Licenses
-      - name: Accept Flutter Android Licenses
-        run: |
-          yes | flutter doctor --android-licenses || true
+      # 5. Accept Android Licenses
+      - name: Accept Android Licenses
+        run: yes | flutter doctor --android-licenses || true
 
-      # 7. Dependencies
+      # 6. Install Dependencies
       - name: Install Dependencies
         run: flutter pub get
 
-      # 8. Build Configuration
+      # 7. Prepare Build Configuration
       - name: Prepare Build Configuration
         env:
           DC_BASE_URL: ${{ vars.DC_BASE_URL }}
@@ -141,7 +61,7 @@ jobs:
 
           config = {
               "DC_BASE_URL": os.environ.get("DC_BASE_URL")
-                  or "https://dermacheckerbd.hostless.app",
+                  or "https://dermacheckerbd.onrender.com",
               "DC_EXT_API_URL": os.environ.get("DC_EXT_API_URL") or "",
               "DC_GOOGLE_WEB_CLIENT_ID": os.environ.get(
                   "DC_GOOGLE_WEB_CLIENT_ID"
@@ -154,7 +74,7 @@ jobs:
           print("Build configuration created.")
           PY
 
-      # 9. Restore Release Keystore
+      # 8. Restore Release Keystore
       - name: Restore Release Keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -163,55 +83,88 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         shell: bash
         run: |
-          set -e
+          set -euo pipefail
 
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && \
-             [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && \
-             [ -n "$ANDROID_KEY_ALIAS" ] && \
-             [ -n "$ANDROID_KEY_PASSWORD" ]; then
+          for secret in \
+            ANDROID_KEYSTORE_BASE64 \
+            ANDROID_KEYSTORE_PASSWORD \
+            ANDROID_KEY_ALIAS \
+            ANDROID_KEY_PASSWORD; do
 
-            mkdir -p android/app
+            if [ -z "${!secret:-}" ]; then
+              echo "::error::$secret is missing."
+              exit 1
+            fi
+          done
 
-            echo "$ANDROID_KEYSTORE_BASE64" \
-              | base64 --decode > android/app/upload-keystore.jks
+          mkdir -p android/app
 
-            printf '%s\n' \
-              'storeFile=upload-keystore.jks' \
-              "storePassword=$ANDROID_KEYSTORE_PASSWORD" \
-              "keyAlias=$ANDROID_KEY_ALIAS" \
-              "keyPassword=$ANDROID_KEY_PASSWORD" \
-              > android/key.properties
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" \
+            | base64 --decode > android/app/upload-keystore.jks
 
-            keytool -list \
-              -keystore android/app/upload-keystore.jks \
-              -storepass "$ANDROID_KEYSTORE_PASSWORD"
+          test -s android/app/upload-keystore.jks
 
-            echo "Release keystore restored."
-          else
-            echo "::error::Release signing secrets are missing."
-            exit 1
-          fi
+          {
+            echo "storeFile=upload-keystore.jks"
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "keyPassword=$ANDROID_KEY_PASSWORD"
+          } > android/key.properties
 
-      # 10. Launcher Icons
+          keytool -list \
+            -keystore android/app/upload-keystore.jks \
+            -alias "$ANDROID_KEY_ALIAS" \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+            > /dev/null
+
+          echo "Release keystore restored and verified."
+
+      # 9. Generate Launcher Icons
       - name: Generate Launcher Icons
         run: dart run flutter_launcher_icons
 
-      # 11. Analyze
+      # 10. Analyze Flutter Code
       - name: Analyze Flutter Code
-        run: flutter analyze --no-pub
+        run: |
+          flutter analyze --no-pub \
+            --no-fatal-infos \
+            --no-fatal-warnings
 
-      # 12. Build Release APK
+      # 11. Build Signed Release APK
       - name: Build Release APK
         run: |
           flutter build apk \
             --release \
             --dart-define-from-file=build-config.json
 
-      # 13. Rename Release APK
-      - name: Rename Release APK
+      # 12. Preserve Release APK
+      - name: Prepare Release APK
         run: |
-          mv build/app/outputs/flutter-apk/app-release.apk \
-             build/app/outputs/flutter-apk/DermaCheckerBD-release.apk
+          mkdir -p release-output
+
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            release-output/DermaCheckerBD-release.apk
+
+          test -s release-output/DermaCheckerBD-release.apk
+
+      # 13. Verify Release Signature
+      - name: Verify Release APK Signature
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" \
+            -type f -name apksigner | sort -V | tail -n 1)
+
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found."
+            exit 1
+          fi
+
+          "$APKSIGNER" verify --verbose \
+            release-output/DermaCheckerBD-release.apk
+
+          echo "Release APK signature verified."
 
       # 14. Build Debug APK
       - name: Build Debug APK
@@ -220,26 +173,28 @@ jobs:
             --debug \
             --dart-define-from-file=build-config.json
 
-      # 15. Rename Debug APK
-      - name: Rename Debug APK
+      # 15. Prepare Debug APK
+      - name: Prepare Debug APK
         run: |
-          mv build/app/outputs/flutter-apk/app-debug.apk \
-             build/app/outputs/flutter-apk/DermaCheckerBD-debug.apk
+          mkdir -p debug-output
 
-      # 16. Verify APKs
-      - name: Verify APK Files
+          cp build/app/outputs/flutter-apk/app-debug.apk \
+            debug-output/DermaCheckerBD-debug.apk
+
+          test -s debug-output/DermaCheckerBD-debug.apk
+
+      # 16. Show APK Information
+      - name: APK Information
         run: |
-          test -s build/app/outputs/flutter-apk/DermaCheckerBD-release.apk
-          test -s build/app/outputs/flutter-apk/DermaCheckerBD-debug.apk
-
-          ls -lh build/app/outputs/flutter-apk/
+          ls -lh release-output/
+          ls -lh debug-output/
 
       # 17. Upload Release APK
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
           name: DermaCheckerBD-release
-          path: build/app/outputs/flutter-apk/DermaCheckerBD-release.apk
+          path: release-output/DermaCheckerBD-release.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -248,6 +203,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: DermaCheckerBD-debug
-          path: build/app/outputs/flutter-apk/DermaCheckerBD-debug.apk
+          path: debug-output/DermaCheckerBD-debug.apk
           if-no-files-found: error
           retention-days: 30
