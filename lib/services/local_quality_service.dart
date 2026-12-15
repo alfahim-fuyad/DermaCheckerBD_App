@@ -50,6 +50,12 @@ class LocalQualityService {
   /// the backend extension returns (QualityReport model).
   static Future<QualityReport> check(String filePath) async {
     final bytes = await File(filePath).readAsBytes();
+    return checkBytes(bytes);
+  }
+
+  /// The same checks over already-loaded bytes — used by the Customize &
+  /// Enhance section to honestly re-check the enhanced image.
+  static Future<QualityReport> checkBytes(Uint8List bytes) async {
 
     // Read the ORIGINAL dimensions without decoding full-res pixels.
     final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);

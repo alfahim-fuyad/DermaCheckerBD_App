@@ -19,6 +19,7 @@ import '../../widgets/dc_inputs.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_cards.dart';
 import '../../widgets/dc_page.dart';
+import '../../widgets/login_gate.dart';
 
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
@@ -173,27 +174,24 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final data = _data;
 
     if (!auth.isAuthed) {
-      return SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            const SizedBox(height: 40),
-            EmptyState(
-              icon: Icons.lock_outline_rounded,
-              title: t('app.history.signin_title',
-                  'Sign in to see your prediction history'),
-              subtitle: t('history.anon_sub',
-                  'Predictions made while signed in are saved to your account across devices.'),
-              action: DcButton.primary(
-                label: t('auth.sign_in', 'Sign in'),
-                onPressed: () => context.go(Routes.login),
-              ),
-            ),
-          ],
-        ),
+      // Unified Login Required gate: professional popup + panel, never a
+      // blank page or an unexpected redirect.
+      return LoginGate(
+        feature: 'your prediction history',
+        onAuthenticated: _load,
+        child: _historyBody(context, t, auth, data),
       );
     }
 
+    return _historyBody(context, t, auth, data);
+  }
+
+  Widget _historyBody(
+    BuildContext context,
+    String Function(String, String) t,
+    AuthState auth,
+    PredictionHistory? data,
+  ) {
     return RefreshIndicator(
       onRefresh: _load,
       child: _loading && data == null

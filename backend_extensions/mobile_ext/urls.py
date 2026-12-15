@@ -8,6 +8,8 @@ app_name = "mobile_ext"
 urlpatterns = [
     # Smart Photo Guide — quality check without saving a prediction.
     path("quality/check/", views.quality_check_view, name="quality_check"),
+    # Native Google sign-in — ID token → DRF token (in-app, no browser).
+    path("auth/google/", views.google_auth_view, name="google_auth"),
     # Guest Mode — full real pipeline, saves NOTHING (temporary result).
     path("guest/predict/", views.guest_predict_view, name="guest_predict"),
     # AI Reliability Check — standalone.

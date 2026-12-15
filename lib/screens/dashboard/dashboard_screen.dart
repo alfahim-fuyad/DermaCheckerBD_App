@@ -24,6 +24,7 @@ import '../../widgets/app_drawer.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_cards.dart';
 import '../../widgets/dc_page.dart';
+import '../../widgets/login_gate.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -57,9 +58,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     }
     final auth = ref.read(authProvider);
     if (!auth.isAuthed) {
+      // Guest Mode: no technical text error — the unified Login Required
+      // gate below handles the whole experience.
       setState(() {
         _loading = false;
-        _error = _t('app.dash.signin_error', 'Sign in to see your dashboard.');
+        _error = null;
       });
       return;
     }
@@ -110,10 +113,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     }
     final data = _data;
     if (_error != null || data == null) {
-      // Not signed in: a clean call-to-action instead of an error
-      // + retry loop that can never succeed.
+      // Not signed in: the unified professional Login Required popup +
+      // panel (never a dead error + retry loop that cannot succeed).
       if (!ref.watch(authProvider).isAuthed) {
-        return _signInPrompt(context);
+        return LoginGate(
+          feature: 'your dashboard',
+          onAuthenticated: _load,
+          child: DcLoading(
+              label: t('common.loading', 'Loading your dashboard…')),
+        );
       }
       return DcError(
           message: _error ?? t('app.dash.unavailable', 'Dashboard unavailable.'),
@@ -416,58 +424,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       ),
     );
   }
-
-  Widget _signInPrompt(BuildContext context) {
-    String t(String k, String v) => T.of(context, k, v);
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: AppCard(
-          gradient: const LinearGradient(
-            begin: Alignment(-1, -1),
-            end: Alignment(1, 1),
-            colors: [DcColors.primary, DcColors.primaryDark],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.22),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.lock_outline_rounded,
-                    size: 26, color: Colors.white),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                t('app.dash.signin_title', 'Sign in required'),
-                style: DcType.h4(color: Colors.white),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                t('app.dash.signin_body',
-                    'Your dashboard shows your real prediction history, charts and reports. Sign in to view it.'),
-                textAlign: TextAlign.center,
-                style: DcType.small(
-                    size: 13, color: Colors.white.withValues(alpha: 0.9)),
-              ),
-              const SizedBox(height: 16),
-              DcButton.primary(
-                label: t('auth.sign_in', 'Sign in'),
-                icon: Icons.login_rounded,
-                onPressed: () => context.go(Routes.login),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   // ------------------------------------------------------ quick actions
 
   Widget _quickActionGrid(BuildContext context) {

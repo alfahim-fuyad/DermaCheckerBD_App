@@ -16,6 +16,7 @@ import '../../widgets/dc_cards.dart';
 import '../../widgets/result_widgets.dart';
 import '../../widgets/app_chrome.dart';
 import '../../widgets/app_drawer.dart';
+import '../../widgets/login_gate.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -31,7 +32,9 @@ class SettingsScreen extends ConsumerWidget {
         title: Text(t('app.settings_title', 'Settings')),
         actions: const [DcMenuButton()],
       ),
-      body: ListView(
+      body: LoginGate(
+        feature: 'app settings',
+        child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           AppBadge(label: t('app.settings_title', 'Settings'), icon: Icons.settings_outlined),
@@ -137,6 +140,7 @@ class SettingsScreen extends ConsumerWidget {
                 'DermaCheckerBD is an experimental research prototype — not a medical device and not a diagnosis. Predictions are unverified and may be wrong.'),
           ),
         ],
+      ),
       ),
     );
   }

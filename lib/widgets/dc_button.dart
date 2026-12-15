@@ -203,12 +203,18 @@ class GoogleButton extends StatelessWidget {
             children: [
               const _GoogleG(size: 18),
               const SizedBox(width: 10),
-              Text(
-                label,
-                style: DcType.body(
-                  size: 15,
-                  weight: FontWeight.w600,
-                  color: DcColors.googleText,
+              // Flexible so a long localized label shrinks with ellipsis
+              // instead of overflowing the fixed-height button.
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DcType.body(
+                    size: 15,
+                    weight: FontWeight.w600,
+                    color: DcColors.googleText,
+                  ),
                 ),
               ),
             ],

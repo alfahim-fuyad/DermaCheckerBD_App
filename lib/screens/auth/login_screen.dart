@@ -37,11 +37,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _loading = false;
   String? _error;
 
-  /// Shared GoogleSignIn instance. The server (web) client ID is injected
-  /// at build time (`--dart-define=DC_GOOGLE_WEB_CLIENT_ID=…`); the Android
-  /// SDK only returns an idToken the backend can verify when it is set.
-  static final GoogleSignIn _googleSignIn = GoogleSignIn(
-    serverClientId: const String.fromEnvironment('DC_GOOGLE_WEB_CLIENT_ID'),
+  /// GoogleSignIn wrapper. The web client ID is the SAME OAuth client the
+  /// website uses for Google sign-in (verified live at
+  /// dermacheckerbd.hostless.app — /oauth/google/login/ redirects to
+  /// accounts.google.com with this client_id). The Android SDK mints an
+  /// ID token with aud == this client; the backend extension verifies it
+  /// against the same value. `--dart-define=DC_GOOGLE_WEB_CLIENT_ID=…`
+  /// can still override it for a different project.
+  ///
+  /// NOTE: in addition to this web client, the Google Cloud project must
+  /// ALSO register an **Android** OAuth client with
+  /// package com.dermacheckerbd.derma_checker_bd and the SHA-1 of the
+  /// signing keystore (printed by scripts/android_signing_info.sh) —
+  /// otherwise the native sign-in fails with sign_in_failed /
+  /// DEVELOPER_ERROR. See GOOGLE_SIGNIN_ANDROID_FIX.md.
+  ///
+  /// Instance-level (not static) so each screen owns its wrapper state —
+  /// a static instance would leak signed-in state across screen teardowns.
+  late final GoogleSignIn _googleSignIn = GoogleSignIn(
+    serverClientId: const String.fromEnvironment(
+      'DC_GOOGLE_WEB_CLIENT_ID',
+      defaultValue:
+          '935707637226-jpnnp2afomsfa2urg6r7150dh9gk3nha.apps.googleusercontent.com',
+    ),
   );
 
   Future<void> _submit() async {

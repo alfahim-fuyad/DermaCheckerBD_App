@@ -55,6 +55,12 @@ dependencies:
   # Renders the official Google "G" logo from its SVG path data.
   path_drawing: ^1.0.1
 
+  # Real image processing for the Customize & Enhance section (JPEG
+  # encode after on-device brightness/contrast pixel adjustments —
+  # the same pipeline the website's canvas customizer bakes into
+  # the enhanced image).
+  image: ^4.13.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

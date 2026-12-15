@@ -26,6 +26,7 @@ import '../../widgets/image_picker_bridge.dart';
 import '../../widgets/result_widgets.dart';
 import '../../widgets/app_chrome.dart';
 import '../../widgets/app_drawer.dart';
+import '../../widgets/login_gate.dart';
 
 // ------------------------------------------------------------------- index
 
@@ -76,18 +77,13 @@ class _TrackerIndexScreenState extends ConsumerState<TrackerIndexScreen> {
     String t(String k, String v) => T.of(context, k, v);
     final auth = ref.watch(authProvider);
     if (!auth.isAuthed) {
-      return SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: EmptyState(
-          icon: Icons.lock_outline_rounded,
-          title: t('app.tr.private_title', 'The tracker is private to your account'),
-          subtitle: t('app.tr.private_sub',
-              'Sign in to save lesion records and follow-up photos.'),
-          action: DcButton.primary(
-            label: t('auth.sign_in', 'Sign in'),
-            onPressed: () => context.go(Routes.login),
-          ),
-        ),
+      // Unified Login Required gate: professional popup + panel, never a
+      // blank page or an unexpected redirect. Once signed in the gate
+      // hands back and _load fetches the real records.
+      return LoginGate(
+        feature: 'the lesion tracker',
+        onAuthenticated: _load,
+        child: const SizedBox.shrink(),
       );
     }
     final records = _records;

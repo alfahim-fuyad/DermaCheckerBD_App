@@ -48,6 +48,19 @@ android {
                 file(keystoreProperties.getProperty("storeFile") ?: "upload-keystore.jks")
             storePassword = keystoreProperties.getProperty("storePassword") ?: ""
         }
+        // Repo-local debug keystore (committed): every machine and every CI
+        // run signs debug builds — and release builds without key.properties
+        // — with the SAME fingerprint. That single, stable SHA-1 is what the
+        // Google OAuth Android client must be registered with; without it,
+        // native Google sign-in fails with sign_in_failed / DEVELOPER_ERROR.
+        // Passwords are the well-known public debug values ("android") —
+        // safe to commit, this keystore never signs a production release.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {

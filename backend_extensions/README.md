@@ -11,12 +11,13 @@ replace or duplicate any existing backend behaviour, models or templates.
 
 | Endpoint | Reuses | Purpose |
 |---|---|---|
+| `POST /api/ext/auth/google/` | Django user model + DRF `authtoken` | Native in-app Google sign-in: verifies a Google ID token (aud = the website's web client), finds-or-creates the same account by e-mail, returns `{"token": ..., "user": {...}}` |
 | `POST /api/ext/quality/check/` | `ImageQualityService.assess_pil`, `ImageEnhancementService` | Smart Photo Guide quality check without saving a prediction |
 | `POST /api/ext/reliability/check/` | `validate_skin_image`, `WrongInputService`, `ReliabilityService.assess_pil` | Standalone AI Reliability Check |
 | `POST /api/ext/multi/compare/` | `validate_skin_image`, `WrongInputService`, `MultiImageService.compare_pil` | Multi-image disagreement comparison |
 | `GET  /api/ext/tracker/<lesion_id>/pdf/` | `apps.tracker.views.summary_pdf_view` | Lesion summary PDF for the app (the `/api/tracker/.../pdf/` stub stays untouched) |
 
-All four endpoints mirror the request/response conventions of the existing
+All endpoints mirror the request/response conventions of the existing
 mobile API (`{"error": ..., "message": ...}` errors, multipart field `image`,
 `images` for multi, DRF token auth for private data).
 

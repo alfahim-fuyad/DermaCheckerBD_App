@@ -9,10 +9,16 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 import logging
+import time
+import urllib.parse
+import urllib.request
 import uuid
 
 import PIL.Image
+from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
@@ -308,3 +314,140 @@ def tracker_pdf_view(request, lesion_id: str):
 
     response: HttpResponse = summary_pdf_view(request, lesion_id)
     return response
+
+
+# --------------------------------------------------------------------------
+# Native Google sign-in (mobile)
+# --------------------------------------------------------------------------
+
+# The web OAuth client the WEBSITE already uses for Google sign-in
+# (/oauth/google/login/ → accounts.google.com with this client_id). The
+# mobile SDK mints ID tokens with aud == this client, so both flows share
+# one Google Cloud project. Overridable via settings.
+GOOGLE_WEB_CLIENT_ID = getattr(
+    settings,
+    "MOBILE_GOOGLE_WEB_CLIENT_ID",
+    "935707637226-jpnnp2afomsfa2urg6r7150dh9gk3nha.apps.googleusercontent.com",
+)
+
+VALID_ISSUERS = {"accounts.google.com", "https://accounts.google.com"}
+
+
+def _google_tokeninfo(id_token: str) -> dict | None:
+    """Ask Google to validate an ID token (signature + expiry are checked
+    server-side by Google) and return its claims. Uses the public tokeninfo
+    endpoint so the module needs no new dependencies."""
+    url = "https://oauth2.googleapis.com/tokeninfo?" + urllib.parse.urlencode(
+        {"id_token": id_token}
+    )
+    try:
+        with urllib.request.urlopen(url, timeout=10) as resp:
+            if resp.status != 200:
+                return None
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        logger.warning("Google tokeninfo verification failed.")
+        return None
+
+
+def _unique_username(email: str) -> str:
+    """username from the e-mail local part, uniquified like Django does."""
+    User = get_user_model()
+    base = email.split("@")[0][:140] or "google-user"
+    username, suffix = base, 1
+    while User.objects.filter(username__iexact=username).exists():
+        username = f"{base}{suffix}"
+        suffix += 1
+    return username
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def google_auth_view(request):
+    """POST /api/ext/auth/google/ — JSON {"id_token": <Google ID token>}.
+
+    Native in-app Google sign-in for the Flutter app (the website keeps its
+    own /oauth/google/login/ redirect flow — untouched). The ID token is
+    verified with Google (tokeninfo), scoped to OUR web client (aud check),
+    and the user is found-or-created by e-mail — the SAME identity the
+    website's Google OAuth logs in, so existing accounts (including
+    e-mail/password ones) are reused, never duplicated.
+
+    Returns {"token": <DRF token>, "user": {...}} — the same shape
+    /api/auth/token/ answers with, so the app's session handling is reused
+    unchanged.
+    """
+    id_token = (request.data.get("id_token") or "").strip() if hasattr(
+        request, "data"
+    ) else ""
+    if not id_token:
+        return _error("missing_id_token", "No Google ID token was provided.")
+
+    claims = _google_tokeninfo(id_token)
+    if not claims:
+        return _error("invalid_id_token", "The Google ID token could not be verified.")
+
+    if claims.get("aud") != GOOGLE_WEB_CLIENT_ID:
+        return _error(
+            "invalid_audience",
+            "The ID token was not issued for this app's OAuth client.",
+            status=401,
+        )
+    if str(claims.get("iss", "")) not in VALID_ISSUERS:
+        return _error("invalid_issuer", "Untrusted token issuer.", status=401)
+    try:
+        if float(claims.get("exp", 0)) <= time.time():
+            return _error("expired_token", "The Google ID token has expired.", status=401)
+    except (TypeError, ValueError):
+        return _error("invalid_id_token", "Malformed token claims.", status=401)
+    email = str(claims.get("email", "")).strip().lower()
+    if not email or str(claims.get("email_verified", "")).lower() != "true":
+        return _error(
+            "email_not_verified",
+            "The Google account e-mail is not verified.",
+            status=401,
+        )
+
+    try:
+        from rest_framework.authtoken.models import Token
+    except ImportError:
+        return _error(
+            "token_backend_missing",
+            "rest_framework.authtoken is not installed on this deployment.",
+            status=501,
+        )
+
+    User = get_user_model()
+    user = User.objects.filter(email__iexact=email).first()
+    created = False
+    if user is None:
+        try:
+            user = User.objects.create_user(
+                username=_unique_username(email),
+                email=email,
+                first_name=str(claims.get("given_name", "") or "")[:150],
+                last_name=str(claims.get("family_name", "") or "")[:150],
+            )
+        except TypeError:
+            # Custom user model without those fields — keep it minimal.
+            user = User.objects.create_user(username=_unique_username(email))
+            user.email = email
+        user.set_unusable_password()  # Google-only account (like allauth social logins)
+        user.save()
+        created = True
+
+    drf_token, _ = Token.objects.get_or_create(user=user)
+    if created:
+        logger.info("Mobile Google sign-in created user %s.", user.pk)
+    return Response({
+        "token": drf_token.key,
+        "user": {
+            "id": user.pk,
+            "username": user.get_username(),
+            "email": user.email,
+            "first_name": getattr(user, "first_name", "") or "",
+            "last_name": getattr(user, "last_name", "") or "",
+            "is_staff": bool(getattr(user, "is_staff", False)),
+            "profile": None,
+        },
+    })

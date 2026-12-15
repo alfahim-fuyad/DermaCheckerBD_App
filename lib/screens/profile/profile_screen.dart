@@ -16,6 +16,7 @@ import '../../providers/providers.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_cards.dart';
 import '../../widgets/dc_inputs.dart';
+import '../../widgets/login_gate.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -127,34 +128,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     String t(String k, String v) => T.of(context, k, v);
     final auth = ref.watch(authProvider);
     if (!auth.isAuthed) {
-      return SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            const SizedBox(height: 40),
-            EmptyState(
-              icon: Icons.person_outline_rounded,
-              title: t('app.profile.signin_title',
-                  'Sign in to your account'),
-              subtitle: t('app.profile.guest_sub',
-                  'Sign in to see your profile, prediction history and lesion tracker.'),
-              action: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  DcButton.primary(
-                    label: t('auth.sign_in', 'Sign in'),
-                    onPressed: () => context.go(Routes.login),
-                  ),
-                  const SizedBox(width: 10),
-                  DcButton.outline(
-                    label: t('auth.create_account', 'Create account'),
-                    onPressed: () => context.go(Routes.signup),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+      // Unified Login Required gate: professional popup + panel instead of
+      // a bare sign-in screen.
+      return LoginGate(
+        feature: 'your profile',
+        onAuthenticated: () =>
+            ref.read(authProvider.notifier).refreshUser(),
+        child: const SizedBox.shrink(),
       );
     }
     final user = auth.user!;

@@ -22,6 +22,7 @@ import '../../services/local_quality_service.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_cards.dart';
 import '../../widgets/image_picker_bridge.dart';
+import '../../widgets/customize_enhance_section.dart';
 import '../../widgets/result_widgets.dart';
 import '../../widgets/app_chrome.dart';
 import '../../widgets/app_drawer.dart';
@@ -419,6 +420,18 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
                   ],
                 ],
               ),
+            ),
+          ],
+          // Customize & Enhance — the website's image customizer, available
+          // for EVERY checked photo (suitable or not): brightness/contrast
+          // sliders with real pixel processing, before/after statistics,
+          // then download or run the prediction on the enhanced image.
+          if (_file != null && report != null && !report.isEmpty) ...[
+            const SizedBox(height: 16),
+            CustomizeEnhanceSection(
+              originalFile: _file!,
+              sourceName: _file!.path.split('/').last,
+              report: report,
             ),
           ],
           const SizedBox(height: 14),

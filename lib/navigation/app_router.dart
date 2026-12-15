@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../providers/providers.dart';
 import '../screens/auth/forgot_password_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/signup_screen.dart';
@@ -74,35 +73,13 @@ class Routes {
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final auth = ref.watch(authProvider);
-
+  // No auth redirect: guests may open any route. Account-only screens
+  // render the unified "Login Required" gate (professional popup + panel)
+  // instead of bouncing the user to /login/ unexpectedly; the splash route
+  // decides where a booting session lands.
   return GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: Routes.splash,
-    redirect: (context, state) {
-      final path = state.matchedLocation;
-      final onAuthScreen = {
-        Routes.splash,
-        Routes.onboarding,
-        Routes.login,
-        Routes.signup,
-        Routes.forgotPassword,
-      }.contains(path);
-
-      // Splash decides where to land once bootstrap completes.
-      if (path == Routes.splash) return null;
-
-      // After logout: push unauthenticated users back to login — except on
-      // the Guest Mode public routes (scan / result / pdf viewer), which
-      // signed-out users may keep using with temporary results.
-      if (auth.bootstrapped &&
-          !auth.isAuthed &&
-          !onAuthScreen &&
-          _requiresAuth(path)) {
-        return Routes.login;
-      }
-      return null;
-    },
     routes: [
       GoRoute(
         path: Routes.splash,
@@ -256,35 +233,6 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
-
-bool _requiresAuth(String path) {
-  const public = [
-    Routes.home,
-    // Guest Mode: Skin Prediction + temporary Result + temporary PDF are
-    // allowed for signed-out visitors (results are never saved).
-    // NOTE: `/result/` is the literal prefix of the `/result/:referenceId`
-    // pattern route (prefix matching is string-based).
-    Routes.scan,
-    '/result/',
-    Routes.pdfViewer,
-    Routes.assistant,
-    Routes.library,
-    Routes.howItWorks,
-    Routes.about,
-    Routes.privacy,
-    Routes.doctors,
-    Routes.warningSigns,
-    Routes.photoGuide,
-    Routes.reliability,
-    Routes.reliabilityDashboard,
-    Routes.multiImage,
-    '/library/',
-  ];
-  if (public.any((p) => path.startsWith(p))) return false;
-  // Saved-data features stay account-only: history (saved predictions),
-  // tracker, profile (personal medical records), dashboard, settings.
-  return true;
-}
 
 /// Small extension so screens can push the viewer with extra args.
 extension PdfViewerX on BuildContext {
