@@ -238,11 +238,18 @@ class _ChatViewState extends ConsumerState<ChatView> {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          auth.isAuthed
-                              ? 'Online · Your dashboard'
-                              : 'Online · Public information',
-                          style: DcType.xs(color: DcColors.textMuted),
+                        // Flexible: the status line must shrink/ellipsis
+                        // instead of pushing the row past its box on
+                        // narrow screens or long localised labels.
+                        Expanded(
+                          child: Text(
+                            auth.isAuthed
+                                ? 'Online · Your dashboard'
+                                : 'Online · Public information',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: DcType.xs(color: DcColors.textMuted),
+                          ),
                         ),
                       ],
                     ),
@@ -339,25 +346,52 @@ class _ChatViewState extends ConsumerState<ChatView> {
               style: DcType.xs(color: DcColors.secondary),
             ),
           ),
-        // FAQ chips.
+        // FAQ chips — suggested-question cards. Each card gets a bounded
+        // width (62% of the screen) with 2-line wrapping instead of the
+        // old unbounded ActionChip, which clipped long (especially
+        // localised) questions inside the fixed 42px strip.
         if (_faqs.isNotEmpty && _messages.length <= 1)
           Container(
-            height: 42,
+            height: 54,
             color: Colors.white,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               itemCount: _faqs.length,
               separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (context, i) => ActionChip(
-                label: Text(
-                  _faqs[i].question,
-                  style: DcType.xs(color: DcColors.primaryDark),
-                ),
-                backgroundColor: DcColors.primarySoft,
-                side: BorderSide(color: DcColors.primary.withValues(alpha: 0.5)),
-                onPressed: () => _send(faqId: _faqs[i].id),
-              ),
+              itemBuilder: (context, i) {
+                return Center(
+                  child: Material(
+                    color: DcColors.primarySoft,
+                    shape: StadiumBorder(
+                      side: BorderSide(
+                          color: DcColors.primary.withValues(alpha: 0.5)),
+                    ),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: () => _send(faqId: _faqs[i].id),
+                      child: Container(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.sizeOf(context).width * 0.62,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 8),
+                        child: Text(
+                          _faqs[i].question,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: DcType.xs(
+                            size: 11.5,
+                            weight: FontWeight.w600,
+                            color: DcColors.primaryDark,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         // Input row.

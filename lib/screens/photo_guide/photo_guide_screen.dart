@@ -43,6 +43,19 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
   Future<void> _pick() async {
     final path = await ImagePickerBridge().pickFromGallery(context);
     if (path == null) return;
+    _usePath(path);
+  }
+
+  Future<void> _pickCamera() async {
+    final path = await ImagePickerBridge().pickWithCamera(context);
+    if (path == null) return;
+    _usePath(path);
+  }
+
+  /// Shared entry for both pick paths — resets any previous report and
+  /// starts the on-page quality check. Never navigates: the checker is a
+  /// standalone page that shows its results here.
+  void _usePath(String path) {
     setState(() {
       _file = File(path);
       _error = null;
@@ -50,6 +63,17 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
       _extensionMissing = false;
     });
     _check();
+  }
+
+  /// Clears the selected photo and every result (fresh start).
+  void _clear() {
+    setState(() {
+      _file = null;
+      _error = null;
+      _report = null;
+      _extensionMissing = false;
+      _running = false;
+    });
   }
 
   Future<void> _check() async {
@@ -64,8 +88,17 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
             filePath: _file!.path,
             token: auth.isAuthed ? auth.token : null,
           );
+      final parsed =
+          QualityReport.fromJson((data as Map?)?['quality_report']);
+      if (parsed.isEmpty) {
+        // The endpoint answered but returned no usable quality_report
+        // (different payload shape / partial deployment). Falling through
+        // to the on-device check beats showing a dead screen with no
+        // report at all.
+        throw ExtensionUnavailable('empty quality_report payload');
+      }
       setState(() {
-        _report = QualityReport.fromJson((data as Map)['quality_report']);
+        _report = parsed;
         _running = false;
       });
     } on ExtensionUnavailable {
@@ -172,14 +205,9 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
                           'The backend extension for the live quality check is not deployed yet, so this report was computed on your device with the same heuristics (sharpness, brightness, exposure, framing, skin plausibility). The Scan flow always runs the real backend checks automatically.'),
                       style: DcType.xs(),
                     ),
-                    const SizedBox(height: 12),
-                    DcButton.primary(
-                      label: t('app.pg.run_full',
-                          'Run the full analysis instead'),
-                      icon: Icons.center_focus_strong_outlined,
-                      expanded: true,
-                      onPressed: () => context.go(Routes.scan),
-                    ),
+                    // No "run the full analysis" redirect here — this page
+                    // is a standalone quality checker; prediction stays in
+                    // the Scan tab and the explicit report action below.
                   ],
                 ),
               ),
@@ -188,7 +216,9 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
             child: Column(
               children: [
                 InkWell(
-                  onTap: _pick,
+                  // Re-picking while a check is running would start a
+                  // second concurrent check — disable until done.
+                  onTap: _running ? null : _pick,
                   borderRadius: BorderRadius.circular(DcRadii.lg),
                   child: Container(
                     width: double.infinity,
@@ -228,11 +258,73 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
                                 BorderRadius.circular(DcRadii.md),
                             child: SizedBox(
                               height: 200,
-                              child: Image.file(_file!, fit: BoxFit.cover),
+                              // A corrupt/unsupported file must not crash
+                              // the preview — show a friendly message and
+                              // let the user pick another photo.
+                              child: Image.file(
+                                _file!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Column(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                        Icons.broken_image_outlined,
+                                        size: 34,
+                                        color: DcColors.textMuted),
+                                    const SizedBox(height: 8),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 16),
+                                      child: Text(
+                                        t('pg.image_error',
+                                            'This image could not be displayed. Please choose another photo.'),
+                                        textAlign: TextAlign.center,
+                                        style: DcType.small(),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                   ),
                 ),
+                const SizedBox(height: 12),
+                if (_file == null)
+                  DcButton.outline(
+                    label: t('pg.camera', 'Use camera'),
+                    icon: Icons.photo_camera_outlined,
+                    expanded: true,
+                    onPressed: _running ? null : _pickCamera,
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DcButton.outline(
+                          label: t('pg.change_photo', 'Change photo'),
+                          icon: Icons.image_outlined,
+                          onPressed: _running ? null : _pick,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DcButton.outline(
+                          label: t('pg.camera', 'Camera'),
+                          icon: Icons.photo_camera_outlined,
+                          onPressed: _running ? null : _pickCamera,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      IconButton(
+                        tooltip: t('pg.remove_photo', 'Remove photo'),
+                        onPressed: _running ? null : _clear,
+                        icon: const Icon(Icons.delete_outline_rounded,
+                            color: DcColors.danger),
+                      ),
+                    ],
+                  ),
                 if (_running) ...[
                   const SizedBox(height: 14),
                   Row(

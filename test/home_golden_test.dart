@@ -63,4 +63,39 @@ void main() {
       matchesGoldenFile('goldens/home_preview.png'),
     );
   });
+
+  testWidgets('capabilities cards render equal-sized', (tester) async {
+    final originalOnError = FlutterError.onError;
+    FlutterError.onError = (details) {
+      if (details.toString().contains('ListTile background color')) return;
+      originalOnError?.call(details);
+    };
+    addTearDown(() => FlutterError.onError = originalOnError);
+
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authProvider.overrideWith(_FakeAuth.new)],
+        child: const MaterialApp(
+          home: Scaffold(body: HomeScreen()),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.scrollUntilVisible(
+      find.text('Built for responsible, transparent AI'),
+      500,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await expectLater(
+      find.byType(HomeScreen),
+      matchesGoldenFile('goldens/home_capabilities.png'),
+    );
+  });
 }

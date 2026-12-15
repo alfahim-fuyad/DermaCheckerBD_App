@@ -1,5 +1,55 @@
 # DermaCheckerBD — dashboard / Smart Photo Guide / system-back fixes
 
+## 5. Round 3 — capabilities grid, chat suggestion cards, Image Quality Checker
+
+### Home — CAPABILITIES cards now exactly equal-sized
+
+`_twoByTwo` aligned cards with `CrossAxisAlignment.start`, so each card
+kept its own content height (ragged bottom edges, mismatched sizes).
+Every row is now wrapped in `IntrinsicHeight` +
+`CrossAxisAlignment.stretch` — both cards in a row get identical width
+AND height with consistent 12px gutters (applies to the Features grid
+too, which shares the same helper). Verified with the headless render
+`test/goldens/home_capabilities.png`.
+
+### Chatbot — suggested question cards
+
+The FAQ chips were unbounded `ActionChip`s inside a fixed 42px strip —
+long (especially localised) questions clipped with no wrapping. Rebuilt
+as suggestion cards: bounded width (62% of screen), centered 2-line text
+with ellipsis, taller 54px strip, stadium InkWell keeping the same look.
+Also fixed a related pre-existing overflow in the toolbar's status row
+("Online · Public information" now shrinks with ellipsis instead of
+overflowing its row on narrow screens). Verified with
+`test/goldens/chat_faq_cards.png` (zero layout exceptions).
+
+### Image Quality Checker (Smart Photo Guide) — no prediction redirect
+
+- **"Run the full analysis instead" button removed** from the on-device
+  fallback card. It sat directly above the upload area right after an
+  image was picked and jumped to the Scan (prediction) page — the source
+  of the "uploading redirects to the Prediction page" behaviour. The page
+  is now a standalone checker: pick → on-page processing → quality report
+  on the same page. Scan stays reachable via the bottom nav, drawer and
+  menu, and the report keeps the explicit "Continue to prediction" action
+  for suitable images.
+- **Empty backend payload no longer silently hides the report**: if the
+  extension endpoint answers without a usable `quality_report`, the
+  screen now falls back to the on-device check instead of showing
+  nothing.
+- **Upload fixes**: added camera capture ("Use camera" / "Camera" via the
+  existing picker bridge), "Change photo" and "Remove photo" actions, and
+  re-picking is disabled while a check is running (no concurrent checks).
+- **Preview fixes**: `Image.file` now has an errorBuilder — a corrupt or
+  unsupported file shows a friendly message instead of crashing the
+  preview. Bengali copy for the picker hint no longer says "drag and
+  drop" on a touch app.
+- **Processing/results verified by unit tests**
+  (`test/local_quality_service_test.dart`): generated sharp/skin-tone,
+  flat-blurry and dark images confirm all six checks are produced, the
+  score stays in 0–100, blur acts as a hard gate (flat image = not
+  suitable) and dark images fail brightness.
+
 ## 4. Round 2 — homepage, guest option, and the real dashboard bug
 
 ### Dashboard blank white card (root cause found by rendering the screen)

@@ -369,25 +369,26 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _twoByTwo(Widget a, Widget b, Widget c, Widget d) {
+    // IntrinsicHeight + CrossAxisAlignment.stretch: both cards in a row get
+    // the same width AND the same height (the shorter one stretches to the
+    // taller), so the 2×2 grids have equal-sized cards, consistent 12px
+    // gutters and clean aligned edges. Plain `CrossAxisAlignment.start`
+    // left every card at its own content height (ragged rows).
+    Widget row(Widget left, Widget right) => IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: left),
+              const SizedBox(width: 12),
+              Expanded(child: right),
+            ],
+          ),
+        );
     return Column(
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: a),
-            const SizedBox(width: 12),
-            Expanded(child: b),
-          ],
-        ),
+        row(a, b),
         const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: c),
-            const SizedBox(width: 12),
-            Expanded(child: d),
-          ],
-        ),
+        row(c, d),
       ],
     );
   }
