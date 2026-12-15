@@ -253,9 +253,10 @@ class _QuestionRow extends StatelessWidget {
   final String? answer;
   final ValueChanged<String> onAnswer;
 
+  String t(String k, String v) => T.of(context, k, v);
+
   @override
   Widget build(BuildContext context) {
-    String t(String k, String v) => T.of(context, k, v);
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(

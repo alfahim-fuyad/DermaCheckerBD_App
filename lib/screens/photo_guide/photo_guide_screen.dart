@@ -209,15 +209,15 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
                 ),
                 if (_running) ...[
                   const SizedBox(height: 14),
-                  const Row(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      SizedBox(
+                      const SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),
-                      SizedBox(width: 10),
+                      const SizedBox(width: 10),
                       Text(t('pg.preparing', 'Checking quality…')),
                     ],
                   ),
