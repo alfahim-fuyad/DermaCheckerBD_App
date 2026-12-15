@@ -118,12 +118,33 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   Future<void> _deleteOne(String referenceId) async {
+    // Destructive action — confirm before deleting a single record.
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this prediction?'),
+        content: const Text(
+            'The prediction record and its image are removed from your history. This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: DcColors.danger),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
     final auth = ref.read(authProvider);
     try {
       await ref
           .read(predictionServiceProvider)
           .delete(token: auth.token!, referenceId: referenceId);
-      _load();
+      if (mounted) _load();
     } on ApiException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

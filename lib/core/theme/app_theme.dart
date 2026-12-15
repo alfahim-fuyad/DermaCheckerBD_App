@@ -179,6 +179,59 @@ ThemeData buildDcTheme() {
       indicatorColor: DcColors.primary,
       dividerColor: DcColors.border,
     ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: DcColors.primaryDark,
+        textStyle: DcType.body(size: 14, weight: FontWeight.w700),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DcRadii.sm),
+        ),
+      ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: DcColors.bg,
+      surfaceTintColor: Colors.transparent,
+      elevation: 8,
+      shadowColor: const Color(0x1F0F172A),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(DcRadii.md),
+      ),
+      textStyle: DcType.body(size: 14),
+    ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: DcColors.bg,
+      surfaceTintColor: Colors.transparent,
+      elevation: 8,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(DcRadii.lg),
+      ),
+      headerBackgroundColor: DcColors.primary,
+      headerForegroundColor: Colors.white,
+      headerHeadlineStyle:
+          DcType.heading(26, weight: FontWeight.w800, color: Colors.white),
+      headerHelpStyle: DcType.xs(
+          size: 11.5,
+          weight: FontWeight.w700,
+          color: Colors.white.withValues(alpha: 0.85)),
+      dayStyle: DcType.body(size: 13.5),
+      weekdayStyle:
+          DcType.xs(size: 11, weight: FontWeight.w700, color: DcColors.textMuted),
+      yearStyle: DcType.body(size: 14, weight: FontWeight.w600),
+    ),
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(
+        color: DcColors.text,
+        borderRadius: BorderRadius.circular(DcRadii.sm),
+      ),
+      textStyle: DcType.xs(size: 11.5, color: Colors.white),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      preferBelow: true,
+    ),
+    scrollbarTheme: const ScrollbarThemeData(
+      thickness: WidgetStatePropertyAll(4),
+      radius: Radius.circular(999),
+      thumbColor: WidgetStatePropertyAll(DcColors.borderStrong),
+    ),
     expansionTileTheme: const ExpansionTileThemeData(
       iconColor: DcColors.primary,
       collapsedIconColor: DcColors.textMuted,

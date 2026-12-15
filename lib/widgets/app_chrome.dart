@@ -361,8 +361,9 @@ class DcLangPill extends StatelessWidget {
 
 /// THE five-item fixed bottom navigation (Home · Analyze · History ·
 /// Assistant · Profile) — the app's only intentional design addition,
-/// styled from the website tokens: white bar, top border, green active
-/// state + indicator. Everything else lives in the hamburger drawer.
+/// styled from the website tokens: white bar, top border, a Material-3
+/// soft pill behind the active icon, muted-gray inactive state. Everything
+/// else lives in the hamburger drawer.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({super.key, required this.currentIndex, required this.onTap});
 
@@ -389,7 +390,7 @@ class AppBottomNav extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 62,
+          height: 64,
           child: Row(
             children: [
               for (var i = 0; i < _items.length; i++)
@@ -433,42 +434,34 @@ class _NavItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? DcColors.primary : DcColors.secondary;
+    final isBn = InheritedLang.of(context) == AppLanguage.bn;
+    final ink = active ? DcColors.primaryDark : DcColors.textMuted;
     return InkWell(
       onTap: onTap,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.topCenter,
-            children: [
-              Icon(item.icon, size: 24, color: color),
-              if (active)
-                Positioned(
-                  top: -13,
-                  child: Container(
-                    width: 32,
-                    height: 3,
-                    decoration: BoxDecoration(
-                      color: DcColors.primary,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-            ],
+          // Material-3 style soft pill that appears behind the active icon.
+          AnimatedContainer(
+            duration: kTransitionDuration,
+            curve: kTransitionCurve,
+            width: 56,
+            height: 30,
+            decoration: BoxDecoration(
+              color: active ? DcColors.primarySoft : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            alignment: Alignment.center,
+            child: Icon(item.icon, size: 22, color: ink),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           Text(
             label,
             style: TextStyle(
-              fontFamily:
-                  InheritedLang.of(context) == AppLanguage.bn
-                      ? DcType.banglaFamily
-                      : DcType.bodyFamily,
-              fontSize: 12,
+              fontFamily: isBn ? DcType.banglaFamily : DcType.bodyFamily,
+              fontSize: 11.5,
               fontWeight: FontWeight.w700,
-              color: color,
+              color: ink,
             ),
           ),
         ],

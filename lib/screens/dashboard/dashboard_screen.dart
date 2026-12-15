@@ -1,6 +1,8 @@
-/// Dashboard — the website's /accounts/dashboard/ page: 4 stat cards,
-/// 7-day activity bar chart, class-distribution pie, quick actions grid,
-/// recent activity list. All values come from GET /api/dashboard/.
+/// Dashboard — the website's /accounts/dashboard/ page, restyled for a
+/// clean professional mobile layout: gradient welcome header, 2×2 stat
+/// cards, 7-day activity bar chart, class-distribution pie, a 2-column
+/// quick-action grid and a recent-activity list. All values come from
+/// GET /api/dashboard/.
 library;
 
 import 'package:flutter/material.dart';
@@ -101,13 +103,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     }
     final data = _data;
     if (_error != null || data == null) {
+      // Not signed in: a clean call-to-action instead of an error
+      // + retry loop that can never succeed.
+      if (!ref.watch(authProvider).isAuthed) {
+        return _signInPrompt(context);
+      }
       return DcError(message: _error ?? 'Dashboard unavailable.', onRetry: () => _load());
     }
+
     final stats = data.stats;
     final user = ref.watch(authProvider).user;
-    // Real derived stat: the 7-day activity the charts below already use.
-    final last7 =
-        data.dailyCounts.fold<int>(0, (sum, c) => sum + c.count);
+    // Real derived stat: the 7-day activity the charts below use.
+    final last7 = data.dailyCounts.fold<int>(0, (sum, c) => sum + c.count);
+    final isEmpty = stats.totalPredictions == 0;
 
     return Center(
       child: ConstrainedBox(
@@ -120,17 +128,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppBadge(label: 'Dashboard', icon: Icons.space_dashboard_outlined),
-                const SizedBox(height: 10),
-                Text(
-                  'Welcome back, ${user?.displayName ?? ''}',
-                  style: DcType.h1(),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Your skin analysis workspace — every number below is real data from your account.',
-                  style: DcType.small(),
-                ),
+                _welcomeHeader(user?.displayName ?? 'there', last7, isEmpty),
                 const SizedBox(height: 16),
                 // 4 stat cards (2×2) — all real values from GET /api/dashboard/.
                 Row(
@@ -178,209 +176,330 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ),
                 const SizedBox(height: 20),
                 // Empty account: make the zero-state obvious and actionable.
-                if (stats.totalPredictions == 0) ...[
-                  const AppCard(
+                if (isEmpty) ...[
+                  AppCard(
                     child: EmptyState(
                       icon: Icons.center_focus_strong_outlined,
                       title: 'No skin analyses yet.',
                       subtitle:
                           'Run your first check to see your statistics, charts and reports here.',
+                      action: DcButton.primary(
+                        label: 'Start your first scan',
+                        icon: Icons.center_focus_strong_outlined,
+                        onPressed: () => context.go(Routes.scan),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                ],
-
-          // Charts row.
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('7-day prediction activity', style: DcType.h5()),
-                const SizedBox(height: 14),
-                SizedBox(
-                  height: 200,
-                  child: _dailyBar(data),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Predictions by class', style: DcType.h5()),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 200,
-                  child: _classPie(data),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 6,
-                  children: [
-                    for (final c in data.classDistribution)
-                      if (c.count > 0)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
+                ] else ...[
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('7-day prediction activity', style: DcType.h5()),
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          height: 200,
+                          child: _dailyBar(data),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Predictions by class', style: DcType.h5()),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 200,
+                          child: _classPie(data),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 6,
                           children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: kClassChartColors[c.code] ??
-                                    DcColors.primary,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              '${c.code.toUpperCase()} ${c.count}',
-                              style: DcType.xs(size: 10.5),
-                            ),
+                            for (final c in data.classDistribution)
+                              if (c.count > 0)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: BoxDecoration(
+                                        color: kClassChartColors[c.code] ??
+                                            DcColors.primary,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      '${c.code.toUpperCase()} ${c.count}',
+                                      style: DcType.xs(size: 10.5),
+                                    ),
+                                  ],
+                                ),
                           ],
                         ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 20),
 
-          // Quick actions — the three most-used destinations first.
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Quick actions', style: DcType.h5()),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    DcButton.outline(
-                      label: 'AI Skin Assistant',
-                      icon: Icons.smart_toy_outlined,
-                      onPressed: () => context.go(Routes.assistant),
-                    ),
-                    DcButton.outline(
-                      label: 'Doctor Finder',
-                      icon: Icons.location_on_outlined,
-                      onPressed: () => context.push(Routes.doctors),
-                    ),
-                    DcButton.outline(
-                      label: 'Skin Health Tracker',
-                      icon: Icons.calendar_month_outlined,
-                      onPressed: () => context.push(Routes.tracker),
-                    ),
-                    DcButton.primary(
-                      label: 'Start a new scan',
-                      icon: Icons.center_focus_strong_outlined,
-                      onPressed: () => context.go(Routes.scan),
-                    ),
-                    DcButton.outline(
-                      label: 'Photo Guide',
-                      icon: Icons.image_outlined,
-                      onPressed: () => context.push(Routes.photoGuide),
-                    ),
-                    DcButton.outline(
-                      label: 'Reliability',
-                      icon: Icons.show_chart,
-                      onPressed: () => context.push(Routes.reliability),
-                    ),
-                    DcButton.outline(
-                      label: 'Library',
-                      icon: Icons.menu_book_outlined,
-                      onPressed: () => context.push(Routes.library),
-                    ),
-                  ],
+                // Quick actions — 2-column icon grid, scan highlighted.
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Quick actions', style: DcType.h5()),
+                      const SizedBox(height: 12),
+                      _quickActionGrid(context),
+                    ],
+                  ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
+                const SizedBox(height: 20),
 
-          // Recent activity.
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Text('Recent activity', style: DcType.h5())),
-                    TextButton(
-                      onPressed: () => context.go(Routes.history),
-                      child: const Text('Prediction history'),
-                    ),
-                  ],
-                ),
-                if (data.recentPredictions.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
-                    child: EmptyState(
-                      icon: Icons.inbox_outlined,
-                      title: 'No activity yet',
-                      subtitle: 'Your predictions will appear here.',
-                    ),
-                  )
-                else
-                  for (final p in data.recentPredictions)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
+                // Recent activity.
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: DcColors.primarySoft,
-                              borderRadius: BorderRadius.circular(DcRadii.sm),
-                            ),
-                            child: const Icon(
-                                Icons.center_focus_strong_outlined,
-                                size: 18,
-                                color: DcColors.primaryDark),
+                          Expanded(child: Text('Recent activity', style: DcType.h5())),
+                          TextButton(
+                            onPressed: () => context.go(Routes.history),
+                            child: const Text('Prediction history'),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                        ],
+                      ),
+                      if (data.recentPredictions.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 20),
+                          child: EmptyState(
+                            icon: Icons.inbox_outlined,
+                            title: 'No activity yet',
+                            subtitle: 'Your predictions will appear here.',
+                          ),
+                        )
+                      else
+                        for (final p in data.recentPredictions)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Row(
                               children: [
-                                Text(
-                                  p.imageName.isEmpty
-                                      ? 'Skin image'
-                                      : p.imageName,
-                                  style: DcType.body(
-                                      size: 13.5, weight: FontWeight.w600),
-                                  overflow: TextOverflow.ellipsis,
+                                _ClassChip(code: p.predictedClass),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        p.imageName.isEmpty
+                                            ? 'Skin image'
+                                            : p.imageName,
+                                        style: DcType.body(
+                                            size: 13.5,
+                                            weight: FontWeight.w600),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      Text(
+                                        p.predictedName,
+                                        style: DcType.xs(
+                                            color: DcColors.textMuted),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
                                 ),
+                                const SizedBox(width: 8),
                                 Text(
-                                  '${p.predictedClass.toUpperCase()} — ${p.predictedName}',
-                                  style: DcType.xs(),
-                                  overflow: TextOverflow.ellipsis,
+                                  Fmt.timeAgo(p.createdAt),
+                                  style: DcType.xs(size: 10.5),
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            Fmt.timeAgo(p.createdAt),
-                            style: DcType.xs(size: 10.5),
-                          ),
-                        ],
-                      ),
-                    ),
+                    ],
+                  ),
+                ),
               ],
-            ),
-          ),
-        ],
             ),
           ),
         ),
       ),
     );
   }
+
+  // ------------------------------------------------------------- header
+
+  Widget _welcomeHeader(String name, int last7, bool isEmpty) {
+    final initial =
+        name.isEmpty ? 'D' : name.substring(0, 1).toUpperCase();
+    return AppCard(
+      gradient: const LinearGradient(
+        begin: Alignment(-1, -1),
+        end: Alignment(1, 1),
+        colors: [DcColors.primary, DcColors.primaryDark],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.22),
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              initial,
+              style: DcType.heading(20,
+                  weight: FontWeight.w800, color: Colors.white),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'WELCOME BACK',
+                  style: DcType.xs(
+                    color: Colors.white.withValues(alpha: 0.75),
+                    weight: FontWeight.w700,
+                  ).copyWith(fontSize: 10, letterSpacing: 1),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  name,
+                  style: DcType.heading(19,
+                      weight: FontWeight.w800, color: Colors.white),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isEmpty
+                      ? 'Your skin analysis workspace. Run your first scan to get started.'
+                      : '$last7 analyses in the last 7 days — all data from your account.',
+                  style: DcType.xs(
+                      size: 11.5,
+                      color: Colors.white.withValues(alpha: 0.85)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _signInPrompt(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: AppCard(
+          gradient: const LinearGradient(
+            begin: Alignment(-1, -1),
+            end: Alignment(1, 1),
+            colors: [DcColors.primary, DcColors.primaryDark],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.22),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.lock_outline_rounded,
+                    size: 26, color: Colors.white),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Sign in required',
+                style: DcType.h4(color: Colors.white),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Your dashboard shows your real prediction history, charts and reports. Sign in to view it.',
+                textAlign: TextAlign.center,
+                style: DcType.small(
+                    size: 13, color: Colors.white.withValues(alpha: 0.9)),
+              ),
+              const SizedBox(height: 16),
+              DcButton.primary(
+                label: 'Sign in',
+                icon: Icons.login_rounded,
+                onPressed: () => context.go(Routes.login),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------ quick actions
+
+  Widget _quickActionGrid(BuildContext context) {
+    const actions = [
+      ('Start a new scan', Icons.center_focus_strong_outlined, Routes.scan, true),
+      ('AI Skin Assistant', Icons.smart_toy_outlined, Routes.assistant, false),
+      ('Doctor Finder', Icons.location_on_outlined, Routes.doctors, false),
+      ('Skin Health Tracker', Icons.calendar_month_outlined, Routes.tracker, false),
+      ('Photo Guide', Icons.image_outlined, Routes.photoGuide, false),
+      ('Reliability', Icons.show_chart, Routes.reliability, false),
+      ('Library', Icons.menu_book_outlined, Routes.library, false),
+    ];
+    Widget tile(int i) {
+      final a = actions[i];
+      return _QuickAction(
+        icon: a.$2,
+        label: a.$1,
+        highlighted: a.$4,
+        onTap: () {
+          // Branch routes switch tabs; feature pages push on top.
+          if (a.$3 == Routes.assistant || a.$3 == Routes.scan) {
+            context.go(a.$3);
+          } else {
+            context.push(a.$3);
+          }
+        },
+      );
+    }
+
+    return Column(
+      children: [
+        for (var r = 0; r < (actions.length + 1) ~/ 2; r++)
+          Padding(
+            padding: EdgeInsets.only(bottom: r < (actions.length + 1) ~/ 2 - 1 ? 10 : 0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: tile(r * 2)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: r * 2 + 1 < actions.length
+                      ? tile(r * 2 + 1)
+                      : const SizedBox(),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  // ------------------------------------------------------------ charts
 
   Widget _dailyBar(DashboardData data) {
     final counts = data.dailyCounts;
@@ -479,6 +598,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 }
 
+// ------------------------------------------------------------- widgets
+
 class _StatCard extends StatelessWidget {
   const _StatCard({
     required this.icon,
@@ -495,7 +616,7 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(DcRadii.lg),
@@ -509,26 +630,137 @@ class _StatCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(DcRadii.md),
-            ),
-            child: Icon(icon, color: color, size: 20),
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(DcRadii.md),
+                ),
+                child: Icon(icon, color: color, size: 19),
+              ),
+              const Spacer(),
+              Text(
+                value,
+                style: DcType.heading(26,
+                    weight: FontWeight.w800, color: DcColors.text),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
           Text(
-            value,
-            style: DcType.heading(30, weight: FontWeight.w800, color: color),
+            label.toUpperCase(),
+            style: DcType.xs(
+              color: DcColors.textMuted,
+              weight: FontWeight.w700,
+            ).copyWith(fontSize: 9.5, letterSpacing: 0.6),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          Text(label.toUpperCase(),
-              style: DcType.xs(
-                color: DcColors.textMuted,
-                weight: FontWeight.w700,
-              ).copyWith(fontSize: 10, letterSpacing: 0.5)),
         ],
+      ),
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.highlighted = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: highlighted ? DcColors.primary : Colors.white,
+      borderRadius: BorderRadius.circular(DcRadii.md),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(DcRadii.md),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(DcRadii.md),
+            border: highlighted
+                ? null
+                : Border.all(color: DcColors.border),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: highlighted
+                      ? Colors.white.withValues(alpha: 0.22)
+                      : DcColors.primarySoft,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  size: 19,
+                  color: highlighted ? Colors.white : DcColors.primaryDark,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: DcType.xs(
+                  size: 11.5,
+                  weight: FontWeight.w700,
+                  color: highlighted ? Colors.white : DcColors.text,
+                ).copyWith(height: 1.25),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Neutral mono class chip for recent-activity rows (category unknown on
+/// the dashboard payload, so no green/red/premaligant coloring here).
+class _ClassChip extends StatelessWidget {
+  const _ClassChip({required this.code});
+
+  final String code;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: DcColors.bgSoft,
+        borderRadius: BorderRadius.circular(DcRadii.sm),
+        border: Border.all(color: DcColors.border),
+      ),
+      child: Text(
+        code.toUpperCase(),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontFamily: DcType.monoFamily,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.4,
+          color: DcColors.reportInk,
+        ),
       ),
     );
   }
