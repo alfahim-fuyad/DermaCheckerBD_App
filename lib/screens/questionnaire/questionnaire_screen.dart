@@ -28,6 +28,7 @@ class QuestionnaireScreen extends ConsumerStatefulWidget {
 }
 
 class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
+  /// Ordered question ids from the backend (10 items).
   static const _questionIds = [
     ('asymmetry', 'A'),
     ('border', 'B'),
@@ -51,36 +52,22 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
       _submitting = true;
       _error = null;
     });
-
     try {
       final lang = switch (InheritedLang.of(context)) {
         AppLanguage.bn => 'bn',
         _ => 'en',
       };
-
       final resp = await ref.read(questionnaireServiceProvider).evaluate(
             answers: _answers,
             language: lang,
           );
-
-      if (!mounted) return;
-
       setState(() {
         _result = resp.result;
         _submitting = false;
       });
     } on ApiException catch (e) {
-      if (!mounted) return;
-
       setState(() {
         _error = e.userMessage;
-        _submitting = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _error = 'Something went wrong. Please try again.';
         _submitting = false;
       });
     }
@@ -89,7 +76,6 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
   @override
   Widget build(BuildContext context) {
     String t(String k, String v) => T.of(context, k, v);
-
     final result = _result;
     final unanswered = _answers.length;
 
@@ -114,37 +100,28 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            t(
-              'q.subtitle',
-              'ABCDE rule + ugly duckling sign. Answer with Yes / No / Unsure — the backend scores your answers.',
-            ),
+            t('q.subtitle',
+                'ABCDE rule + ugly duckling sign. Answer with Yes / No / Unsure — the backend scores your answers.'),
             style: DcType.small(),
           ),
           const SizedBox(height: 14),
           MedicalDisclaimer(
-            text: t(
-              'q.disclaimer',
-              'This questionnaire cannot rule out skin cancer. It is a self-assessment aid only — consult a qualified dermatologist for any concerning lesion.',
-            ),
+            text: t('q.disclaimer',
+                'This questionnaire cannot rule out skin cancer. It is a self-assessment aid only — consult a qualified dermatologist for any concerning lesion.'),
           ),
           const SizedBox(height: 16),
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  t('q.abcde_rule', 'ABCDE rule'),
-                  style: DcType.h4(),
-                ),
+                Text(t('q.abcde_rule', 'ABCDE rule'), style: DcType.h4()),
                 const SizedBox(height: 12),
                 for (final (id, letter) in _questionIds)
                   _QuestionRow(
                     id: id,
                     letter: letter,
                     answer: _answers[id],
-                    onAnswer: (v) => setState(() {
-                      _answers[id] = v;
-                    }),
+                    onAnswer: (v) => setState(() => _answers[id] = v),
                   ),
                 const SizedBox(height: 14),
                 Text(
@@ -162,10 +139,7 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 10),
-                  Text(
-                    _error!,
-                    style: DcType.small(color: DcColors.danger),
-                  ),
+                  Text(_error!, style: DcType.small(color: DcColors.danger)),
                 ],
               ],
             ),
@@ -176,18 +150,13 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    t('q.result', 'Result'),
-                    style: DcType.h4(),
-                  ),
+                  Text(t('q.result', 'Result'), style: DcType.h4()),
                   const SizedBox(height: 12),
                   Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 6,
-                        ),
+                            horizontal: 14, vertical: 6),
                         decoration: BoxDecoration(
                           color: switch (result.concernLevel) {
                             'high' => DcColors.dangerSoft,
@@ -227,10 +196,8 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
                     style: DcType.small(),
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    t('q.recommendations', 'Recommendations'),
-                    style: DcType.h5(),
-                  ),
+                  Text(t('q.recommendations', 'Recommendations'),
+                      style: DcType.h5()),
                   const SizedBox(height: 6),
                   for (final rec in result.recommendations)
                     Padding(
@@ -286,11 +253,9 @@ class _QuestionRow extends StatelessWidget {
   final String? answer;
   final ValueChanged<String> onAnswer;
 
-  String t(BuildContext context, String k, String v) =>
-      T.of(context, k, v);
-
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
@@ -310,21 +275,15 @@ class _QuestionRow extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Text(
                   letter,
-                  style: DcType.body(
-                    size: 13,
-                    weight: FontWeight.w800,
-                    color: DcColors.textMuted,
-                  ),
+                  style: DcType.body(size: 13, weight: FontWeight.w800,
+                      color: DcColors.textMuted),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   _questionText(context, id),
-                  style: DcType.body(
-                    size: 14.5,
-                    weight: FontWeight.w600,
-                  ),
+                  style: DcType.body(size: 14.5, weight: FontWeight.w600),
                 ),
               ),
             ],
@@ -332,29 +291,13 @@ class _QuestionRow extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(
-                child: _choice(
-                  t(context, 'q.yes', 'Yes'),
-                  'yes',
-                  DcColors.danger,
-                ),
-              ),
+              Expanded(child: _choice(t('q.yes', 'Yes'), 'yes', DcColors.danger)),
+              const SizedBox(width: 8),
+              Expanded(child: _choice(t('q.no', 'No'), 'no', DcColors.accent)),
               const SizedBox(width: 8),
               Expanded(
-                child: _choice(
-                  t(context, 'q.no', 'No'),
-                  'no',
-                  DcColors.accent,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _choice(
-                  t(context, 'q.unsure', 'Unsure'),
-                  'unsure',
-                  DcColors.textMuted,
-                ),
-              ),
+                  child: _choice(
+                      t('q.unsure', 'Unsure'), 'unsure', DcColors.textMuted)),
             ],
           ),
         ],
@@ -362,73 +305,42 @@ class _QuestionRow extends StatelessWidget {
     );
   }
 
-  String _questionText(BuildContext context, String id) =>
-      switch (id) {
-        'asymmetry' => t(
-            context,
-            'q.question.asymmetry',
-            'Is the lesion asymmetrical (one half unlike the other)?',
-          ),
-        'border' => t(
-            context,
-            'q.question.border',
-            'Is the border irregular, blurred, or notched?',
-          ),
-        'colour' => t(
-            context,
-            'q.question.colour',
-            'Does the lesion have multiple or changing colours?',
-          ),
-        'diameter' => t(
-            context,
-            'q.question.diameter',
-            'Is it larger than 6 mm (bigger than a pencil eraser)?',
-          ),
-        'evolving' => t(
-            context,
-            'q.question.evolving',
-            'Has it changed in size, shape, or colour recently?',
-          ),
-        'ugly_duckling' => t(
-            context,
-            'q.question.ugly_duckling',
-            'Does it look different from your other moles (ugly duckling)?',
-          ),
-        'bleeding' => t(
-            context,
-            'q.question.bleeding',
-            'Does it bleed or ooze without a known cause?',
-          ),
-        'pain_itch' => t(
-            context,
-            'q.question.pain_itch',
-            'Is it painful or itchy?',
-          ),
-        'non_healing' => t(
-            context,
-            'q.question.non_healing',
-            'Has a sore on it failed to heal for weeks?',
-          ),
-        'new_after_40' => t(
-            context,
-            'q.question.new_after_40',
-            'Is it a new mole that appeared after age 40?',
-          ),
+  String _questionText(BuildContext context, String id) {
+    String t(String k, String v) => T.of(context, k, v);
+    return switch (id) {
+        'asymmetry' => t('q.question.asymmetry',
+            'Is the lesion asymmetrical (one half unlike the other)?'),
+        'border' => t('q.question.border',
+            'Is the border irregular, blurred, or notched?'),
+        'colour' => t('q.question.colour',
+            'Does the lesion have multiple or changing colours?'),
+        'diameter' => t('q.question.diameter',
+            'Is it larger than 6 mm (bigger than a pencil eraser)?'),
+        'evolving' => t('q.question.evolving',
+            'Has it changed in size, shape, or colour recently?'),
+        'ugly_duckling' => t('q.question.ugly_duckling',
+            'Does it look different from your other moles (ugly duckling)?'),
+        'bleeding' => t('q.question.bleeding',
+            'Does it bleed or ooze without a known cause?'),
+        'pain_itch' =>
+          t('q.question.pain_itch', 'Is it painful or itchy?'),
+        'non_healing' => t('q.question.non_healing',
+            'Has a sore on it failed to heal for weeks?'),
+        'new_after_40' => t('q.question.new_after_40',
+            'Is it a new mole that appeared after age 40?'),
         _ => id,
       };
+  }
 
   Widget _choice(String label, String value, Color activeColor) {
     final selected = answer == value;
-
     return InkWell(
       borderRadius: BorderRadius.circular(DcRadii.sm),
       onTap: () => onAnswer(value),
       child: Container(
         height: 38,
         decoration: BoxDecoration(
-          color: selected
-              ? activeColor.withValues(alpha: 0.14)
-              : Colors.white,
+          color: selected ? activeColor.withValues(alpha: 0.14) : Colors.white,
           borderRadius: BorderRadius.circular(DcRadii.sm),
           border: Border.all(
             color: selected ? activeColor : DcColors.borderStrong,

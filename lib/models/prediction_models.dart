@@ -4,6 +4,7 @@
 library;
 
 import '../core/constants/app_constants.dart';
+import '../core/utils/parse.dart';
 
 class ClassInfo {
   const ClassInfo({required this.code, required this.name, this.category});
@@ -411,7 +412,7 @@ class PredictionHistory {
   factory PredictionHistory.fromJson(dynamic json) {
     if (json is! Map) return const PredictionHistory();
     return PredictionHistory(
-      count: (json['count'] ?? 0) as int,
+      count: asInt(json['count']),
       records: (json['records'] as List? ?? const [])
           .map(PredictionRecord.fromJson)
           .toList(growable: false),

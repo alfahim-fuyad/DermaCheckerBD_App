@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import '../../widgets/app_chrome.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -51,7 +52,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     String t(String k, String v) => T.of(context, k, v);
-    return Scaffold(
+    return ExitConfirmScope(child: Scaffold(
       body: Container(
         width: double.infinity,
         decoration: const BoxDecoration(
@@ -87,6 +88,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 }

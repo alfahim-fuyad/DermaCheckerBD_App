@@ -213,7 +213,10 @@ class ConfidenceBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pct = (value <= 1.0 ? value : value / 100).clamp(0.0, 1.0);
+    // clamp() returns `num` statically — FractionallySizedBox.widthFactor
+    // needs a double (Dart 3 has no implicit num→double downcast).
+    final pct =
+        (value <= 1.0 ? value : value / 100).clamp(0.0, 1.0).toDouble();
     return ClipRRect(
       borderRadius: BorderRadius.circular(height / 2),
       child: SizedBox(
@@ -335,8 +338,9 @@ class QualityGauge extends StatelessWidget {
           ],
           stops: [
             0,
-            (score / 100).clamp(0.0, 1.0),
-            (score / 100).clamp(0.0, 1.0),
+            // clamp() yields `num` — LinearGradient.stops is List<double>.
+            (score / 100).clamp(0.0, 1.0).toDouble(),
+            (score / 100).clamp(0.0, 1.0).toDouble(),
             1,
           ],
         ),

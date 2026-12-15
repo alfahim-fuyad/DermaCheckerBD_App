@@ -2,6 +2,7 @@
 /// multi-image models (shapes follow the mobile API audit exactly).
 library;
 
+import '../core/utils/parse.dart';
 import 'prediction_models.dart';
 
 // ---------------------------------------------------------------- dashboard
@@ -19,10 +20,12 @@ class DashboardStats {
 
   factory DashboardStats.fromJson(dynamic json) {
     if (json is! Map) return const DashboardStats();
+    // asInt() tolerates float/string payloads — a hard `as int` cast would
+    // throw and the dashboard would report a network error instead.
     return DashboardStats(
-      totalPredictions: (json['total_predictions'] ?? 0) as int,
-      trackedLesions: (json['tracked_lesions'] ?? 0) as int,
-      reportsAvailable: (json['reports_available'] ?? 0) as int,
+      totalPredictions: asInt(json['total_predictions']),
+      trackedLesions: asInt(json['tracked_lesions']),
+      reportsAvailable: asInt(json['reports_available']),
     );
   }
 }
@@ -37,7 +40,7 @@ class DailyCount {
     if (json is! Map) return const DailyCount(date: '', count: 0);
     return DailyCount(
       date: (json['date'] ?? '').toString(),
-      count: (json['count'] ?? 0) as int,
+      count: asInt(json['count']),
     );
   }
 }
@@ -63,7 +66,7 @@ class ClassDistribution {
       code: (json['code'] ?? '').toString(),
       name: (json['name'] ?? '').toString(),
       category: (json['category'] ?? '').toString(),
-      count: (json['count'] ?? 0) as int,
+      count: asInt(json['count']),
     );
   }
 }
@@ -120,7 +123,7 @@ class FollowUpPhoto {
       return const FollowUpPhoto(id: 0, imageUrl: '', capturedAt: '');
     }
     return FollowUpPhoto(
-      id: (json['id'] ?? 0) as int,
+      id: asInt(json['id']),
       imageUrl: (json['image_url'] ?? '').toString(),
       capturedAt: (json['captured_at'] ?? '').toString(),
       note: (json['note'] ?? '').toString(),
@@ -159,7 +162,7 @@ class LesionRecord {
       label: (json['label'] ?? 'Untitled lesion').toString(),
       bodyLocation: (json['body_location'] ?? '').toString(),
       notes: (json['notes'] ?? '').toString(),
-      photoCount: (json['photo_count'] ?? 0) as int,
+      photoCount: asInt(json['photo_count']),
       photos: (json['photos'] as List? ?? const [])
           .map(FollowUpPhoto.fromJson)
           .toList(growable: false),
@@ -519,7 +522,7 @@ class QuestionnaireQuestion {
       label: (json['label'] ?? '').toString(),
       text: (json['text'] ?? '').toString(),
       hint: (json['hint'] ?? '').toString(),
-      weight: (json['weight'] ?? 0) as int,
+      weight: asInt(json['weight']),
       redFlag: json['red_flag'] == true,
     );
   }
@@ -548,8 +551,8 @@ class QuestionnaireResult {
     if (json is! Map) return const QuestionnaireResult();
     return QuestionnaireResult(
       concernLevel: (json['concern_level'] ?? 'low').toString(),
-      totalScore: (json['total_score'] ?? 0) as int,
-      maxScore: (json['max_score'] ?? 0) as int,
+      totalScore: asInt(json['total_score']),
+      maxScore: asInt(json['max_score']),
       redFlagsTriggered: (json['red_flags_triggered'] as List? ?? const [])
           .map((e) => e.toString())
           .toList(growable: false),

@@ -66,8 +66,10 @@ class AuthCard extends StatelessWidget {
 
 /// Back affordance for the full-screen auth pages (login / signup have no
 /// app bar): outlined 44×44 arrow chip, same style as the app bar's menu
-/// button. Uses `go(Home)` — these screens are entered with `go` (nothing
-/// to pop) and Home keeps Guest Mode browsing available.
+/// button. Goes BACK to the previous screen when a back stack exists
+/// (e.g. login pushed from the drawer), otherwise lands on Home — these
+/// screens are entered with `go` (nothing to pop) and Home keeps Guest
+/// Mode browsing available.
 class AuthBackButton extends StatelessWidget {
   const AuthBackButton({super.key});
 
@@ -77,7 +79,13 @@ class AuthBackButton extends StatelessWidget {
       width: 44,
       height: 44,
       child: IconButton.outlined(
-        onPressed: () => context.go(Routes.home),
+        onPressed: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go(Routes.home);
+          }
+        },
         icon: const Icon(Icons.arrow_back_rounded, size: 22),
         tooltip: 'Back',
         style: IconButton.styleFrom(

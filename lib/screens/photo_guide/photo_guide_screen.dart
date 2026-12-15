@@ -18,6 +18,7 @@ import '../../models/prediction_models.dart';
 import '../../navigation/app_router.dart';
 import '../../providers/providers.dart';
 import '../../services/ext_service.dart';
+import '../../services/local_quality_service.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_cards.dart';
 import '../../widgets/image_picker_bridge.dart';
@@ -68,13 +69,38 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
         _running = false;
       });
     } on ExtensionUnavailable {
-      setState(() {
-        _extensionMissing = true;
-        _running = false;
-      });
+      // The backend extension is not deployed — run the same heuristic
+      // checks ON-DEVICE so the guide still produces a real report.
+      try {
+        final report = await LocalQualityService.check(_file!.path);
+        if (!mounted) return;
+        setState(() {
+          _report = report;
+          _extensionMissing = true;
+          _running = false;
+        });
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _extensionMissing = true;
+          _error = T.of(context, 'pg.local_failed',
+              'Could not analyse this image on the device. Try another photo.');
+          _running = false;
+        });
+      }
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.userMessage;
+        _running = false;
+      });
+    } catch (_) {
+      // Any other failure (unreadable file, unexpected payload shape) —
+      // never leave the spinner running.
+      if (!mounted) return;
+      setState(() {
+        _error = T.of(context, 'pg.check_failed',
+            'The quality check could not be completed. Please try again.');
         _running = false;
       });
     }
@@ -143,7 +169,7 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
                     const SizedBox(height: 8),
                     Text(
                       t('app.pg.note',
-                          'The live check runs the same algorithm on the backend (the extension module adds a JSON endpoint for it — see docs/BACKEND_EXTENSIONS.md). The Scan flow always runs these checks automatically with the real backend.'),
+                          'The backend extension for the live quality check is not deployed yet, so this report was computed on your device with the same heuristics (sharpness, brightness, exposure, framing, skin plausibility). The Scan flow always runs the real backend checks automatically.'),
                       style: DcType.xs(),
                     ),
                     const SizedBox(height: 12),

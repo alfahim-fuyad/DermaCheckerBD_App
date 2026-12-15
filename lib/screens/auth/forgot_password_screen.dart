@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import '../../widgets/app_chrome.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -192,7 +193,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           'Choose a new password for your account.'),
     };
 
-    return Scaffold(
+    return ExitConfirmScope(child: Scaffold(
       backgroundColor: DcColors.bgSoft,
       appBar: AppBar(
         title: Text(t('app.back_to_signin', 'Back to sign in')),
@@ -314,6 +315,6 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 }

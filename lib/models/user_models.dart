@@ -1,6 +1,8 @@
 /// User + profile models (`/api/auth/me/`, `/api/auth/signup/`).
 library;
 
+import '../core/utils/parse.dart';
+
 class PatientProfile {
   const PatientProfile({
     this.phone = '',
@@ -82,7 +84,7 @@ class DCUser {
     }
     final role = (json['role'] ?? '').toString().toLowerCase();
     return DCUser(
-      id: (json['id'] ?? 0) as int,
+      id: asInt(json['id']),
       username: (json['username'] ?? '').toString(),
       email: (json['email'] ?? '').toString(),
       firstName: (json['first_name'] ?? '').toString(),

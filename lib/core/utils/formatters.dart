@@ -3,7 +3,6 @@ library;
 
 import 'package:intl/intl.dart';
 
-import '../constants/app_constants.dart';
 import '../../models/prediction_models.dart';
 
 class Fmt {

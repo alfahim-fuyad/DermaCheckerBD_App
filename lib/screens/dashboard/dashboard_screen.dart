@@ -571,10 +571,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ),
         borderData: FlBorderData(show: false),
         barTouchData: BarTouchData(enabled: false),
-        maxY: (counts.map((c) => c.count).reduce((a, b) => a > b ? a : b)
+        maxY: ((counts.map((c) => c.count).reduce((a, b) => a > b ? a : b)
                     .toDouble() +
                 1)
-            .clamp(1, 50),
+            .clamp(1, 50)
+            .toDouble()),
         barGroups: [
           for (var i = 0; i < counts.length; i++)
             BarChartGroupData(

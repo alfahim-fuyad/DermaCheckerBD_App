@@ -5,6 +5,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -15,6 +16,75 @@ import '../navigation/app_router.dart';
 import '../providers/providers.dart';
 import 'brand.dart';
 import 'dc_button.dart';
+
+/// Professional exit-confirmation dialog — shown when the Android system
+/// back button / gesture is pressed on a screen with nowhere left to
+/// navigate back to (the Home tab of the main shell, or a root-level
+/// auth/onboarding screen). "Cancel" (or tapping the barrier) dismisses
+/// it; "Exit" closes the application normally via SystemNavigator.pop().
+///
+/// The dialog texts match the requirement exactly and fall back to them
+/// when no translation exists for the active language.
+Future<void> confirmExit(BuildContext context) async {
+  String t(String k, String v) => T.of(context, k, v);
+  final ok = await showDialog<bool>(
+    context: context,
+    barrierDismissible: true,
+    builder: (ctx) => AlertDialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(DcRadii.lg),
+      ),
+      title: Text(t('app.exit.title', 'Exit DermaCheckerBD?')),
+      content: Text(
+        t('app.exit.message', 'Are you sure you want to exit the app?'),
+        style: DcType.body(size: 14.5, color: DcColors.textMuted),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(t('common.cancel', 'Cancel')),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: DcColors.danger,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(t('app.exit.confirm', 'Exit')),
+        ),
+      ],
+    ),
+  );
+  if (ok == true) {
+    // Close the application normally (finishes the Flutter activity).
+    await SystemNavigator.pop();
+  }
+}
+
+/// Back-navigation guard for ROOT-level screens (splash, onboarding, auth
+/// pages): a system back press POPS normally when a back stack exists
+/// (e.g. login pushed from the drawer), and otherwise shows the shared
+/// exit-confirmation dialog — a single back press never closes the app
+/// directly. The main shell (HomeShell) uses the same [confirmExit]
+/// dialog but pins `canPop: false` since the shell is always the stack
+/// root. Same PopScope API everywhere — no second navigation system.
+class ExitConfirmScope extends StatelessWidget {
+  const ExitConfirmScope({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope<Object?>(
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        confirmExit(context);
+      },
+      child: child,
+    );
+  }
+}
 
 /// Features submenu — mirrors the site's Features dropdown exactly.
 class _MenuItem {
@@ -43,10 +113,36 @@ const List<_MenuItem> kFeatureMenuItems = [
 // Route stub for the staff-only doctor panel (web only).
 const String doctorsPanelStub = '/doctor-panel-stub';
 
+/// Opens the app's navigation menu from ANY header: the host Scaffold's
+/// Material 3 side drawer when one is attached, otherwise the legacy
+/// bottom-sheet menu panel. Shared by DcAppBar's right-side menu button
+/// and DcMenuButton so both always behave identically.
+void openAppMenu(BuildContext context) {
+  final scaffold = Scaffold.maybeOf(context);
+  if (scaffold?.hasDrawer ?? false) {
+    scaffold!.openDrawer();
+    return;
+  }
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    barrierColor: Colors.black.withValues(alpha: 0.45),
+    useSafeArea: true,
+    builder: (_) => const DcMenuPanel(),
+  );
+}
+
 /// Top app bar — the site's navbar reproduced: white blur surface, bottom
 /// border, brand row, hamburger opening the navigation drawer (falls back
 /// to the legacy bottom-sheet menu panel when the host Scaffold has no
 /// drawer attached).
+///
+/// Single-hamburger invariant: exactly ONE ☰ per header, always on the
+/// RIGHT. While `showMenu` is true and the host Scaffold has a drawer,
+/// automatic leading is disabled so AppBar can never add Flutter's drawer
+/// ☰ on the LEFT next to it. Pushed pages pin an explicit
+/// [DcBackLeading] for the back arrow instead.
 class DcAppBar extends ConsumerWidget implements PreferredSizeWidget {
   const DcAppBar({
     super.key,
@@ -75,9 +171,18 @@ class DcAppBar extends ConsumerWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // While the right-side menu ☰ is shown and the host Scaffold has a
+    // drawer, never let AppBar auto-imply a leading (a drawer ☰ would
+    // appear on the LEFT whenever the page has no back stack — the
+    // duplicate hamburger). Explicit `leading` (DcBackLeading) is
+    // unaffected by this guard.
+    final hostHasDrawer = showMenu &&
+        leading == null &&
+        (Scaffold.maybeOf(context)?.hasDrawer ?? false);
     return AppBar(
       toolbarHeight: 64,
-      automaticallyImplyLeading: implyLeading && leading == null,
+      automaticallyImplyLeading:
+          implyLeading && leading == null && !hostHasDrawer,
       leading: leading,
       backgroundColor: Colors.white.withValues(alpha: 0.92),
       surfaceTintColor: Colors.transparent,
@@ -111,23 +216,7 @@ class DcAppBar extends ConsumerWidget implements PreferredSizeWidget {
     );
   }
 
-  void _openMenu(BuildContext context) {
-    // Preferred: the Material 3 side drawer on the host Scaffold.
-    final scaffold = Scaffold.maybeOf(context);
-    if (scaffold?.hasDrawer ?? false) {
-      scaffold!.openDrawer();
-      return;
-    }
-    // Fallback: legacy bottom-sheet menu panel (no drawer attached).
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      barrierColor: Colors.black.withValues(alpha: 0.45),
-      useSafeArea: true,
-      builder: (_) => const DcMenuPanel(),
-    );
-  }
+  void _openMenu(BuildContext context) => openAppMenu(context);
 }
 
 /// The mobile menu panel — same items/icons as the website's nav and the
@@ -516,8 +605,10 @@ class DcBackLeading extends StatelessWidget {
 }
 
 /// Three-line hamburger button for screens that use a plain AppBar with a
-/// back button — opens the host Scaffold's AppDrawer (DcAppBar already has
-/// its own menu action). Back and drawer coexist on pushed feature pages.
+/// back button — opens the host Scaffold's AppDrawer (falling back to the
+/// bottom-sheet menu panel when no drawer is attached, same behavior as
+/// DcAppBar's right-side menu). Back and drawer coexist on pushed feature
+/// pages. This is the app's ONLY menu button: one ☰ per header, right side.
 class DcMenuButton extends StatelessWidget {
   const DcMenuButton({super.key});
 
@@ -529,7 +620,7 @@ class DcMenuButton extends StatelessWidget {
         width: 40,
         height: 40,
         child: IconButton.outlined(
-          onPressed: () => Scaffold.maybeOf(context)?.openDrawer(),
+          onPressed: () => openAppMenu(context),
           icon: const Icon(Icons.menu, size: 22),
           tooltip: 'Menu',
           style: IconButton.styleFrom(

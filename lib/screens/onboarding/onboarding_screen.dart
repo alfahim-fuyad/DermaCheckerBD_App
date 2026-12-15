@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import '../../widgets/app_chrome.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -60,7 +61,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     String t(String k, String v) => T.of(context, k, v);
-    return Scaffold(
+    return ExitConfirmScope(child: Scaffold(
       body: SafeArea(
         child: Column(
           children: [
@@ -167,6 +168,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 }

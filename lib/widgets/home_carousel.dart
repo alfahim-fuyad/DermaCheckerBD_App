@@ -820,8 +820,10 @@ class _SparklinePainter extends CustomPainter {
       Offset(size.width, size.height * .22),
     ];
     final drawn = <Offset>[];
-    // Draw only the portion covered by [0, progress].
-    final maxIndex = progress.clamp(0.0, 1.0) * (points.length - 1);
+    // Draw only the portion covered by [0, progress]. clamp() yields
+    // `num` — coerce to double so Offset.lerp's `t` parameter typechecks.
+    final maxIndex =
+        progress.clamp(0.0, 1.0).toDouble() * (points.length - 1);
     final full = maxIndex.floor();
     for (var i = 0; i <= full; i++) {
       drawn.add(points[i]);

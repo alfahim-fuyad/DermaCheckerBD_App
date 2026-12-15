@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import '../../widgets/app_chrome.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -189,7 +190,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ExitConfirmScope(child: Scaffold(
       backgroundColor: DcColors.bgSoft,
       body: SafeArea(
         child: Column(
@@ -304,6 +305,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 }

@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import '../../widgets/app_chrome.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,7 +17,6 @@ import '../../navigation/app_router.dart';
 import '../../providers/providers.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_inputs.dart';
-import '../home/home_shell.dart';
 import 'auth_card.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
@@ -64,7 +64,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ExitConfirmScope(child: Scaffold(
       backgroundColor: DcColors.bgSoft,
       body: SafeArea(
         child: Column(
@@ -180,7 +180,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 
   String _prettyField(BuildContext context, String key) => switch (key) {

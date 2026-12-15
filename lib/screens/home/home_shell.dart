@@ -6,7 +6,6 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -37,40 +36,30 @@ class HomeShell extends ConsumerStatefulWidget {
 }
 
 class _HomeShellState extends ConsumerState<HomeShell> {
-  DateTime? _lastExitAttempt;
-
   @override
   Widget build(BuildContext context) {
     final shell = widget.shell;
     return PopScope<Object?>(
-      // The shell never pops itself. Android back on a non-home tab takes
-      // the user Home instead of closing the app; on Home it needs a
-      // double-press (within 2s) to exit — no accidental exits. (Pushed
-      // pages like the scan/result flow still pop normally; an open drawer
-      // closes first on its own.)
+      // The shell never pops itself — it is always the stack root. Android
+      // back (button or gesture) on a non-home tab goes to the Home tab;
+      // on Home it opens the professional exit-confirmation dialog, so a
+      // single back press NEVER closes the app. Pushed pages (scan flow,
+      // drawer-opened features) pop normally on their own routes first.
+      // Both paths reuse the shared confirmExit() dialog / go_router
+      // navigation — no second navigation system. Branch state and the
+      // bottom navigation design are untouched.
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
         if (shell.currentIndex != 0) {
+          // Analyze / History / Assistant / Profile → Home tab (branch
+          // state is preserved by the StatefulShellRoute).
           shell.goBranch(0, initialLocation: true);
           return;
         }
-        final now = DateTime.now();
-        final again = _lastExitAttempt != null &&
-            now.difference(_lastExitAttempt!) <= const Duration(seconds: 2);
-        _lastExitAttempt = now;
-        if (again) {
-          SystemNavigator.pop();
-        } else {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              const SnackBar(
-                content: Text('Press back again to exit'),
-                duration: Duration(seconds: 2),
-              ),
-            );
-        }
+        // Home tab → exit confirmation dialog (Cancel dismisses, Exit
+        // closes the app normally).
+        confirmExit(context);
       },
       child: Scaffold(
         appBar: DcAppBar(

@@ -5,6 +5,7 @@ library;
 import 'package:dio/dio.dart';
 
 import '../core/network/api_client.dart';
+import '../core/utils/parse.dart';
 import '../models/prediction_models.dart';
 
 class PredictionService {
@@ -99,7 +100,7 @@ class PredictionService {
   /// POST /api/predictions/clear/ → deletes every record of the user.
   Future<int> clearAll({required String token}) async {
     final data = await _client.post('/api/predictions/clear/', token: token);
-    return ((data as Map)['count'] ?? 0) as int;
+    return asInt((data as Map)['count']);
   }
 
   /// GET /api/classes/ — the 7 classes (public).
