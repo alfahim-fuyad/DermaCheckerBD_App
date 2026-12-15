@@ -27,50 +27,64 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      # 3. Setup Android SDK
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      # 4. Setup Flutter
+      # 3. Setup Flutter
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
+      # 4. Verify Android SDK
+      - name: Verify Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          sdkmanager --version
+          flutter doctor -v
+
       # 5. Install dependencies
       - name: Install dependencies
         run: flutter pub get
 
-      # 6. Create environment configuration
+      # 6. Create build configuration
       - name: Create build configuration
         env:
           DC_BASE_URL: ${{ secrets.DC_BASE_URL }}
           DC_EXT_API_URL: ${{ secrets.DC_EXT_API_URL }}
         run: |
-          BASE_URL="${DC_BASE_URL:-https://dermacheckerbd.hostless.app}"
+          python3 - <<'PY'
+          import json
+          import os
 
-          printf '{"DC_BASE_URL":"%s","DC_EXT_API_URL":"%s"}\n' \
-            "$BASE_URL" "$DC_EXT_API_URL" > .env
+          config = {
+              "DC_BASE_URL": os.getenv(
+                  "DC_BASE_URL",
+                  "https://dermacheckerbd.hostless.app"
+              ),
+              "DC_EXT_API_URL": os.getenv("DC_EXT_API_URL", "")
+          }
+
+          with open(".env", "w") as f:
+              json.dump(config, f)
+          PY
 
       # 7. Generate launcher icons
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
 
-      # 8. Build release APK
-      - name: Build release APK
+      # 8. Build Release APK
+      - name: Build Release APK
         run: |
           flutter build apk --release \
             --dart-define-from-file=.env
 
-      # 9. Build debug APK
-      - name: Build debug APK
+      # 9. Build Debug APK
+      - name: Build Debug APK
         run: |
           flutter build apk --debug \
             --dart-define-from-file=.env
 
-      # 10. Upload release APK
-      - name: Upload release APK
+      # 10. Upload Release APK
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
           name: DermaCheckerBD-APK-release
@@ -78,8 +92,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      # 11. Upload debug APK
-      - name: Upload debug APK
+      # 11. Upload Debug APK
+      - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: DermaCheckerBD-APK-debug
