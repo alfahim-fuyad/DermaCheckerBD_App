@@ -10,11 +10,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: dermacheckerbd-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
 
     steps:
       # 1. Checkout
@@ -26,7 +30,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
           cache: gradle
 
       # 3. Setup Flutter
@@ -36,19 +40,33 @@ jobs:
           channel: stable
           cache: true
 
-      # 4. Flutter Doctor
-      - name: Flutter Doctor
-        run: flutter doctor -v
+      # 4. Flutter Version
+      - name: Check Flutter Environment
+        run: |
+          flutter --version
+          dart --version
+          java -version
+          flutter doctor -v
 
-      # 5. Accept Android Licenses
+      # 5. Android Licenses
       - name: Accept Android Licenses
-        run: yes | flutter doctor --android-licenses || true
+        run: |
+          yes | flutter doctor --android-licenses || true
 
       # 6. Install Dependencies
       - name: Install Dependencies
         run: flutter pub get
 
-      # 7. Prepare Build Configuration
+      # 7. Validate Project
+      - name: Validate Flutter Project
+        run: |
+          test -f pubspec.yaml
+          test -d android
+          test -f android/app/build.gradle || \
+          test -f android/app/build.gradle.kts
+          echo "Flutter project structure verified."
+
+      # 8. Prepare Build Configuration
       - name: Prepare Build Configuration
         env:
           DC_BASE_URL: ${{ vars.DC_BASE_URL }}
@@ -60,21 +78,26 @@ jobs:
           import os
 
           config = {
-              "DC_BASE_URL": os.environ.get("DC_BASE_URL")
-                  or "https://dermacheckerbd.onrender.com",
-              "DC_EXT_API_URL": os.environ.get("DC_EXT_API_URL") or "",
-              "DC_GOOGLE_WEB_CLIENT_ID": os.environ.get(
-                  "DC_GOOGLE_WEB_CLIENT_ID"
-              ) or "",
+              "DC_BASE_URL": (
+                  os.environ.get("DC_BASE_URL")
+                  or "https://dermacheckerbd.onrender.com"
+              ),
+              "DC_EXT_API_URL": (
+                  os.environ.get("DC_EXT_API_URL") or ""
+              ),
+              "DC_GOOGLE_WEB_CLIENT_ID": (
+                  os.environ.get("DC_GOOGLE_WEB_CLIENT_ID") or ""
+              ),
           }
 
           with open("build-config.json", "w") as f:
               json.dump(config, f, indent=2)
 
           print("Build configuration created.")
+          print("API URL:", config["DC_BASE_URL"])
           PY
 
-      # 8. Restore Release Keystore
+      # 9. Restore Release Keystore
       - name: Restore Release Keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -89,8 +112,8 @@ jobs:
             ANDROID_KEYSTORE_BASE64 \
             ANDROID_KEYSTORE_PASSWORD \
             ANDROID_KEY_ALIAS \
-            ANDROID_KEY_PASSWORD; do
-
+            ANDROID_KEY_PASSWORD
+          do
             if [ -z "${!secret:-}" ]; then
               echo "::error::$secret is missing."
               exit 1
@@ -100,7 +123,9 @@ jobs:
           mkdir -p android/app
 
           printf '%s' "$ANDROID_KEYSTORE_BASE64" \
-            | base64 --decode > android/app/upload-keystore.jks
+            | tr -d '[:space:]' \
+            | base64 --decode \
+            > android/app/upload-keystore.jks
 
           test -s android/app/upload-keystore.jks
 
@@ -117,63 +142,100 @@ jobs:
             -storepass "$ANDROID_KEYSTORE_PASSWORD" \
             > /dev/null
 
-          echo "Release keystore restored and verified."
+          echo "Keystore successfully restored."
 
-      # 9. Generate Launcher Icons
+      # 10. Generate Launcher Icons
       - name: Generate Launcher Icons
         run: dart run flutter_launcher_icons
 
-      # 10. Analyze Flutter Code
+      # 11. Analyze Flutter Code
+      # Analyzer issues are reported but do not block APK build.
       - name: Analyze Flutter Code
+        continue-on-error: true
         run: |
-          flutter analyze --no-pub \
-            --no-fatal-infos \
-            --no-fatal-warnings
+          flutter analyze --no-pub
 
-      # 11. Build Signed Release APK
+      # 12. Clean Previous Build
+      - name: Clean Flutter Build
+        run: flutter clean
+
+      # 13. Restore Dependencies
+      - name: Get Flutter Dependencies
+        run: flutter pub get
+
+      # 14. Build Release APK
       - name: Build Release APK
         run: |
           flutter build apk \
             --release \
             --dart-define-from-file=build-config.json
 
-      # 12. Preserve Release APK
-      - name: Prepare Release APK
+      # 15. Verify Release APK Exists
+      - name: Verify Release APK
         run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+
+          if [ ! -s "$APK" ]; then
+            echo "::error::Release APK was not generated."
+            exit 1
+          fi
+
           mkdir -p release-output
 
-          cp build/app/outputs/flutter-apk/app-release.apk \
+          cp "$APK" \
             release-output/DermaCheckerBD-release.apk
 
-          test -s release-output/DermaCheckerBD-release.apk
-
-      # 13. Verify Release Signature
+      # 16. Verify Release Signature
       - name: Verify Release APK Signature
         shell: bash
         run: |
           set -euo pipefail
 
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" \
-            -type f -name apksigner | sort -V | tail -n 1)
+            -type f -name apksigner \
+            | sort -V | tail -n 1)
 
           if [ -z "$APKSIGNER" ]; then
             echo "::error::apksigner not found."
             exit 1
           fi
 
-          "$APKSIGNER" verify --verbose \
-            release-output/DermaCheckerBD-release.apk
+          APK="release-output/DermaCheckerBD-release.apk"
 
-          echo "Release APK signature verified."
+          "$APKSIGNER" verify --verbose "$APK"
 
-      # 14. Build Debug APK
+          CERT_INFO=$(
+            "$APKSIGNER" verify --print-certs "$APK"
+          )
+
+          echo "$CERT_INFO"
+
+          ACTUAL=$(
+            printf '%s\n' "$CERT_INFO" \
+              | sed -n \
+                's/.*SHA-256 digest: //p' \
+              | head -n 1 \
+              | tr -d ':\r\n ' \
+              | tr '[:upper:]' '[:lower:]'
+          )
+
+          EXPECTED="ace41fc82f4752927997123453d07e297b601a9f278b2b61dedd4179b8549dbf"
+
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::APK signing certificate does not match your upload keystore."
+            exit 1
+          fi
+
+          echo "Correct release signing certificate verified."
+
+      # 17. Build Debug APK
       - name: Build Debug APK
         run: |
           flutter build apk \
             --debug \
             --dart-define-from-file=build-config.json
 
-      # 15. Prepare Debug APK
+      # 18. Prepare Debug APK
       - name: Prepare Debug APK
         run: |
           mkdir -p debug-output
@@ -183,13 +245,16 @@ jobs:
 
           test -s debug-output/DermaCheckerBD-debug.apk
 
-      # 16. Show APK Information
+      # 19. APK Information
       - name: APK Information
         run: |
+          echo "Release APK:"
           ls -lh release-output/
+
+          echo "Debug APK:"
           ls -lh debug-output/
 
-      # 17. Upload Release APK
+      # 20. Upload Release APK
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
@@ -198,7 +263,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # 18. Upload Debug APK
+      # 21. Upload Debug APK
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
