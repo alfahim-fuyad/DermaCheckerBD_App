@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Checkout
+      # 1. Checkout Repository
       - name: Checkout Repository
         uses: actions/checkout@v4
 
@@ -28,14 +28,26 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      # 3. Use preinstalled Android SDK
-      # Do not use setup-android here.
-      - name: Verify Android SDK
+      # 3. Configure Android SDK
+      - name: Configure Android SDK
+        shell: bash
         run: |
+          set -e
+
           echo "ANDROID_HOME=$ANDROID_HOME"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+
           test -d "$ANDROID_HOME"
-          adb version
+
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+
+          if [ ! -x "$ANDROID_HOME/platform-tools/adb" ]; then
+            sdkmanager --install "platform-tools"
+          fi
+
+          "$ANDROID_HOME/platform-tools/adb" version
           sdkmanager --version
 
       # 4. Setup Flutter
@@ -45,20 +57,20 @@ jobs:
           channel: stable
           cache: true
 
-      # 5. Flutter diagnostics
+      # 5. Flutter Doctor
       - name: Flutter Doctor
         run: flutter doctor -v
 
-      # 6. Accept Android licenses
+      # 6. Accept Android Licenses
       - name: Accept Android Licenses
         run: |
           yes | flutter doctor --android-licenses || true
 
-      # 7. Install dependencies
+      # 7. Install Dependencies
       - name: Install Dependencies
         run: flutter pub get
 
-      # 8. Prepare JSON build configuration
+      # 8. Prepare Build Configuration
       - name: Prepare Build Configuration
         env:
           DC_BASE_URL: ${{ vars.DC_BASE_URL }}
@@ -70,29 +82,24 @@ jobs:
           import os
 
           config = {
-              "DC_BASE_URL": os.environ.get(
-                  "DC_BASE_URL",
-                  ""
-              ) or "https://dermacheckerbd.hostless.app",
+              "DC_BASE_URL": os.environ.get("DC_BASE_URL")
+                  or "https://dermacheckerbd.hostless.app",
 
-              "DC_EXT_API_URL": os.environ.get(
-                  "DC_EXT_API_URL",
-                  ""
-              ),
+              "DC_EXT_API_URL": os.environ.get("DC_EXT_API_URL")
+                  or "",
 
               "DC_GOOGLE_WEB_CLIENT_ID": os.environ.get(
-                  "DC_GOOGLE_WEB_CLIENT_ID",
-                  ""
-              ),
+                  "DC_GOOGLE_WEB_CLIENT_ID"
+              ) or "",
           }
 
-          with open("build-config.json", "w") as f:
-              json.dump(config, f, indent=2)
+          with open("build-config.json", "w") as file:
+              json.dump(config, file, indent=2)
 
-          print("Build configuration generated.")
+          print("Build configuration created.")
           PY
 
-      # 9. Restore release signing key
+      # 9. Restore Release Keystore
       - name: Restore Release Keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -101,6 +108,8 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         shell: bash
         run: |
+          set -e
+
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && \
              [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && \
              [ -n "$ANDROID_KEY_ALIAS" ] && \
@@ -125,39 +134,70 @@ jobs:
             echo "Release keystore restored."
 
           else
-            echo "::notice::Signing secrets unavailable. Check Gradle signing configuration."
+            echo "::error::Release signing secrets are missing."
+            exit 1
           fi
 
-      # 10. Generate launcher icons
+      # 10. Generate Launcher Icons
       - name: Generate Launcher Icons
         run: dart run flutter_launcher_icons
 
-      # 11. Build Release APK
+      # 11. Analyze Flutter Code
+      - name: Analyze Flutter Code
+        run: flutter analyze --no-pub
+
+      # 12. Build Release APK
       - name: Build Release APK
         run: |
-          flutter build apk --release \
+          flutter build apk \
+            --release \
             --dart-define-from-file=build-config.json
 
-      # 12. Build Debug APK
+      # 13. Rename Release APK
+      - name: Rename Release APK
+        run: |
+          mv build/app/outputs/flutter-apk/app-release.apk \
+             build/app/outputs/flutter-apk/DermaCheckerBD-release.apk
+
+      # 14. Verify Release APK
+      - name: Verify Release APK
+        run: |
+          test -f build/app/outputs/flutter-apk/DermaCheckerBD-release.apk
+          ls -lh build/app/outputs/flutter-apk/DermaCheckerBD-release.apk
+
+      # 15. Build Debug APK
       - name: Build Debug APK
         run: |
-          flutter build apk --debug \
+          flutter build apk \
+            --debug \
             --dart-define-from-file=build-config.json
 
-      # 13. Upload Release APK
+      # 16. Rename Debug APK
+      - name: Rename Debug APK
+        run: |
+          mv build/app/outputs/flutter-apk/app-debug.apk \
+             build/app/outputs/flutter-apk/DermaCheckerBD-debug.apk
+
+      # 17. Verify Debug APK
+      - name: Verify Debug APK
+        run: |
+          test -f build/app/outputs/flutter-apk/DermaCheckerBD-debug.apk
+          ls -lh build/app/outputs/flutter-apk/DermaCheckerBD-debug.apk
+
+      # 18. Upload Release APK
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: DermaCheckerBD-APK-release
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: DermaCheckerBD-release
+          path: build/app/outputs/flutter-apk/DermaCheckerBD-release.apk
           if-no-files-found: error
           retention-days: 30
 
-      # 14. Upload Debug APK
+      # 19. Upload Debug APK
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: DermaCheckerBD-APK-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: DermaCheckerBD-debug
+          path: build/app/outputs/flutter-apk/DermaCheckerBD-debug.apk
           if-no-files-found: error
           retention-days: 30
