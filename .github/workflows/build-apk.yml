@@ -7,58 +7,82 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Checkout
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 2. Setup Java
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
 
+      # 3. Setup Android SDK
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
+      # 4. Setup Flutter
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
+      # 5. Install dependencies
       - name: Install dependencies
         run: flutter pub get
 
-      # Verify the DermaCheckerBD launcher icons are in sync with
-      # assets/images/dermacheckerbd-logo.png and flutter_launcher_icons config.
-      - name: Regenerate launcher icons (idempotent check)
+      # 6. Create environment configuration
+      - name: Create build configuration
+        env:
+          DC_BASE_URL: ${{ secrets.DC_BASE_URL }}
+          DC_EXT_API_URL: ${{ secrets.DC_EXT_API_URL }}
         run: |
-          dart run flutter_launcher_icons
-          git diff --exit-code -- android/app/src/main/res || \
-            echo "::warning::Launcher icons were out of date and have been regenerated (not committed)."
+          BASE_URL="${DC_BASE_URL:-https://dermacheckerbd.hostless.app}"
 
+          printf '{"DC_BASE_URL":"%s","DC_EXT_API_URL":"%s"}\n' \
+            "$BASE_URL" "$DC_EXT_API_URL" > .env
+
+      # 7. Generate launcher icons
+      - name: Generate launcher icons
+        run: dart run flutter_launcher_icons
+
+      # 8. Build release APK
       - name: Build release APK
         run: |
           flutter build apk --release \
             --dart-define-from-file=.env
 
+      # 9. Build debug APK
       - name: Build debug APK
         run: |
           flutter build apk --debug \
             --dart-define-from-file=.env
 
+      # 10. Upload release APK
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
           name: DermaCheckerBD-APK-release
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
 
+      # 11. Upload debug APK
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: DermaCheckerBD-APK-debug
           path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
