@@ -27,25 +27,41 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      # 3. Setup Flutter
+      # 3. Setup Android SDK
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+
+      # 4. Setup Flutter
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      # 4. Verify Android SDK
+      # 5. Verify Android SDK
       - name: Verify Android SDK
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          sdkmanager --version
-          flutter doctor -v
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
 
-      # 5. Install dependencies
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" \
+            -name sdkmanager -type f | head -n 1)
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found"
+            exit 1
+          fi
+
+          echo "SDK Manager: $SDKMANAGER"
+          "$SDKMANAGER" --version
+
+      # 6. Install dependencies
       - name: Install dependencies
         run: flutter pub get
 
-      # 6. Create build configuration
+      # 7. Create build configuration
       - name: Create build configuration
         env:
           DC_BASE_URL: ${{ secrets.DC_BASE_URL }}
@@ -67,23 +83,23 @@ jobs:
               json.dump(config, f)
           PY
 
-      # 7. Generate launcher icons
+      # 8. Generate launcher icons
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
 
-      # 8. Build Release APK
+      # 9. Build Release APK
       - name: Build Release APK
         run: |
           flutter build apk --release \
             --dart-define-from-file=.env
 
-      # 9. Build Debug APK
+      # 10. Build Debug APK
       - name: Build Debug APK
         run: |
           flutter build apk --debug \
             --dart-define-from-file=.env
 
-      # 10. Upload Release APK
+      # 11. Upload Release APK
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
@@ -92,7 +108,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      # 11. Upload Debug APK
+      # 12. Upload Debug APK
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
