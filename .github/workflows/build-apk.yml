@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Checkout
+      # 1. Checkout Repository
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -30,6 +30,8 @@ jobs:
       # 3. Setup Android SDK
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: ''
 
       # 4. Setup Flutter
       - name: Setup Flutter
@@ -41,21 +43,23 @@ jobs:
       # 5. Accept Android SDK Licenses
       - name: Accept Android SDK Licenses
         run: |
+          yes | sdkmanager --licenses || true
           yes | flutter doctor --android-licenses || true
-          yes | sdkmanager --licenses
 
-      # 6. Verify Android SDK
-      - name: Verify Android SDK
+      # 6. Verify Android Environment
+      - name: Verify Android Environment
         run: |
-          flutter doctor -v
-          sdkmanager --version
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
 
-      # 7. Install dependencies
+          flutter doctor -v
+
+      # 7. Install Flutter Dependencies
       - name: Install dependencies
         run: flutter pub get
 
-      # 8. Prepare .env
-      - name: Prepare .env (build-time config)
+      # 8. Prepare Build Configuration
+      - name: Prepare .env
         env:
           DC_BASE_URL: ${{ vars.DC_BASE_URL }}
           DC_EXT_API_URL: ${{ vars.DC_EXT_API_URL }}
@@ -76,14 +80,18 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+
             echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
 
             printf 'storeFile=upload-keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
               "$ANDROID_KEYSTORE_PASSWORD" \
               "$ANDROID_KEY_ALIAS" \
               "$ANDROID_KEY_PASSWORD" > android/key.properties
+
+            echo "Release keystore restored successfully."
+
           else
-            echo "::notice::Keystore not configured. Release APK will use debug signing."
+            echo "::notice::Release keystore not configured. Using debug signing fallback."
           fi
 
       # 10. Generate Launcher Icons
@@ -112,9 +120,18 @@ jobs:
           cp build/app/outputs/flutter-apk/app-debug.apk \
              build/app/outputs/flutter-apk/dermacheckerbd-release.apk
 
+          echo "Generated APK files:"
           ls -lh build/app/outputs/flutter-apk/
 
-      # 14. Upload Release APK
+      # 14. Verify APK Files
+      - name: Verify APK files
+        run: |
+          test -s build/app/outputs/flutter-apk/DermaCheckerBD.apk
+          test -s build/app/outputs/flutter-apk/dermacheckerbd-release.apk
+
+          echo "Both APK files verified successfully."
+
+      # 15. Upload Release APK
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
@@ -123,7 +140,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      # 15. Upload Debug APK
+      # 16. Upload Debug APK
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
