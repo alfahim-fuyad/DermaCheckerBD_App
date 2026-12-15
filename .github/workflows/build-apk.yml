@@ -7,93 +7,157 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      # 1. Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
+      # 2. Setup Java
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      # 3. Use preinstalled Android SDK
+      # Do not use setup-android here.
+      - name: Verify Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          test -d "$ANDROID_HOME"
+          adb version
+          sdkmanager --version
 
+      # 4. Setup Flutter
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      - name: Install dependencies
+      # 5. Flutter diagnostics
+      - name: Flutter Doctor
+        run: flutter doctor -v
+
+      # 6. Accept Android licenses
+      - name: Accept Android Licenses
+        run: |
+          yes | flutter doctor --android-licenses || true
+
+      # 7. Install dependencies
+      - name: Install Dependencies
         run: flutter pub get
 
-      # Build-time app config: GitHub Variables/Secrets override the
-      # committed .env defaults. DC_BASE_URL / DC_EXT_API_URL are public
-      # (Variables with production fallbacks); the Google OAuth client ID
-      # lives in Secrets and is never committed.
-      - name: Prepare .env (build-time config)
+      # 8. Prepare JSON build configuration
+      - name: Prepare Build Configuration
         env:
           DC_BASE_URL: ${{ vars.DC_BASE_URL }}
           DC_EXT_API_URL: ${{ vars.DC_EXT_API_URL }}
           DC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.DC_GOOGLE_WEB_CLIENT_ID }}
         run: |
-          {
-            echo "DC_BASE_URL=${DC_BASE_URL:-https://dermacheckerbd.hostless.app}"
-            echo "DC_EXT_API_URL=${DC_EXT_API_URL}"
-            echo "DC_GOOGLE_WEB_CLIENT_ID=${DC_GOOGLE_WEB_CLIENT_ID}"
-          } > .env
+          python3 - <<'PY'
+          import json
+          import os
 
-      # Release signing: when the keystore secrets are set, every build is
-      # signed with the SAME key (stable SHA-1 — required for Google
-      # sign-in on CI-built APKs, where debug keys would differ each run).
-      # Without them the release APK falls back to debug signing.
-      - name: Restore release keystore (from secrets)
+          config = {
+              "DC_BASE_URL": os.environ.get(
+                  "DC_BASE_URL",
+                  ""
+              ) or "https://dermacheckerbd.hostless.app",
+
+              "DC_EXT_API_URL": os.environ.get(
+                  "DC_EXT_API_URL",
+                  ""
+              ),
+
+              "DC_GOOGLE_WEB_CLIENT_ID": os.environ.get(
+                  "DC_GOOGLE_WEB_CLIENT_ID",
+                  ""
+              ),
+          }
+
+          with open("build-config.json", "w") as f:
+              json.dump(config, f, indent=2)
+
+          print("Build configuration generated.")
+          PY
+
+      # 9. Restore release signing key
+      - name: Restore Release Keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
         run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
-            printf 'storeFile=upload-keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-              "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" > android/key.properties
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && \
+             [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && \
+             [ -n "$ANDROID_KEY_ALIAS" ] && \
+             [ -n "$ANDROID_KEY_PASSWORD" ]; then
+
+            mkdir -p android/app
+
+            echo "$ANDROID_KEYSTORE_BASE64" \
+              | base64 --decode > android/app/upload-keystore.jks
+
+            printf '%s\n' \
+              'storeFile=upload-keystore.jks' \
+              "storePassword=$ANDROID_KEYSTORE_PASSWORD" \
+              "keyAlias=$ANDROID_KEY_ALIAS" \
+              "keyPassword=$ANDROID_KEY_PASSWORD" \
+              > android/key.properties
+
+            keytool -list \
+              -keystore android/app/upload-keystore.jks \
+              -storepass "$ANDROID_KEYSTORE_PASSWORD"
+
+            echo "Release keystore restored."
+
           else
-            echo "::notice::ANDROID_KEYSTORE_BASE64 is not set — release APK will be signed with debug keys."
+            echo "::notice::Signing secrets unavailable. Check Gradle signing configuration."
           fi
 
-      # Verify the DermaCheckerBD launcher icons are in sync with
-      # assets/images/dermacheckerbd-logo.png and flutter_launcher_icons config.
-      - name: Regenerate launcher icons (idempotent check)
-        run: |
-          dart run flutter_launcher_icons
-          git diff --exit-code -- android/app/src/main/res || \
-            echo "::warning::Launcher icons were out of date and have been regenerated (not committed)."
+      # 10. Generate launcher icons
+      - name: Generate Launcher Icons
+        run: dart run flutter_launcher_icons
 
-      - name: Build release APK
+      # 11. Build Release APK
+      - name: Build Release APK
         run: |
           flutter build apk --release \
-            --dart-define-from-file=.env
+            --dart-define-from-file=build-config.json
 
-      - name: Build debug APK
+      # 12. Build Debug APK
+      - name: Build Debug APK
         run: |
           flutter build apk --debug \
-            --dart-define-from-file=.env
+            --dart-define-from-file=build-config.json
 
-      - name: Upload release APK
+      # 13. Upload Release APK
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
           name: DermaCheckerBD-APK-release
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
 
-      - name: Upload debug APK
+      # 14. Upload Debug APK
+      - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: DermaCheckerBD-APK-debug
           path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
