@@ -6,6 +6,11 @@ on:
     branches:
       - main
 
+# Cancel superseded runs on the same branch (saves runner minutes).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,14 +25,28 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      # NOTE: deliberately NO android-actions/setup-android step.
+      # GitHub's ubuntu-latest image already ships a complete Android SDK
+      # (cmdline-tools, platform-tools, platforms, build-tools) with licenses
+      # pre-accepted, and AGP auto-installs any missing component. The v3
+      # action itself was breaking this workflow: it runs `sdkmanager tools`,
+      # but Google removed the obsolete `tools` package from the SDK
+      # repository, so the step failed with
+      # "Warning: Failed to find package 'tools'" (exit code 1).
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
+
+      - name: Print toolchain versions
+        run: |
+          java -version
+          flutter --version
+          dart --version
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" 2>/dev/null || true
 
       - name: Install dependencies
         run: flutter pub get
@@ -63,6 +82,7 @@ jobs:
             echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
             printf 'storeFile=upload-keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
               "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" > android/key.properties
+            echo "::notice::Release keystore restored from secrets (release APK will be signed with it)."
           else
             echo "::notice::ANDROID_KEYSTORE_BASE64 is not set — release APK will be signed with debug keys."
           fi
