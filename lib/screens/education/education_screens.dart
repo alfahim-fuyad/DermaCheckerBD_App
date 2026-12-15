@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/network/api_exception.dart';
+import '../../core/i18n/app_i18n.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/app_models.dart';
@@ -60,11 +61,12 @@ class _EducationLibraryScreenState extends ConsumerState<EducationLibraryScreen>
   @override
   Widget build(BuildContext context) {
     final index = _index;
+    String t(String k, String v) => T.of(context, k, v);
     return Scaffold(
       drawer: AppDrawer(current: Routes.library),
       appBar: AppBar(
         leading: const DcBackLeading(),
-        title: const Text('Skin Health Library'),
+        title: Text(t('edu.breadcrumb_library', 'Skin Health Library')),
         actions: const [DcMenuButton()],
       ),
       body: _loading && index == null
@@ -76,20 +78,21 @@ class _EducationLibraryScreenState extends ConsumerState<EducationLibraryScreen>
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    AppBadge(label: 'ত্বক স্বাস্থ্য লাইব্রেরি',
+                    AppBadge(label: t('edu.eyebrow', 'ত্বক স্বাস্থ্য লাইব্রেরি'),
                         icon: Icons.menu_book_outlined),
                     const SizedBox(height: 12),
-                    Text('ত্বকের অবস্থা তথ্য', style: DcType.h1()),
+                    Text(t('edu.title', 'ত্বকের অবস্থা তথ্য'), style: DcType.h1()),
                     const SizedBox(height: 6),
                     Text(
-                      'HAM10000 classes with educational summaries and practical skin-care guides.',
+                      t('edu.subtitle',
+                          'HAM10000 classes with educational summaries and practical skin-care guides.'),
                       style: DcType.small(),
                     ),
                     const SizedBox(height: 16),
                     for (final c in index?.classes ?? const [])
                       _ClassCard(info: c),
                     const SizedBox(height: 20),
-                    Text('ব্যবহারিক ত্বক যত্ন গাইড',
+                    Text(t('edu.guides_title', 'ব্যবহারিক ত্বক যত্ন গাইড'),
                         style: DcType.h2()),
                     const SizedBox(height: 12),
                     for (final a in index?.articles ?? const [])
@@ -99,7 +102,7 @@ class _EducationLibraryScreenState extends ConsumerState<EducationLibraryScreen>
                           icon: _articleIcon(a.icon),
                           title: a.title,
                           description: a.summary,
-                          linkLabel: 'নিবন্ধ পড়ুন',
+                          linkLabel: t('edu.read_article', 'নিবন্ধ পড়ুন'),
                           onTap: () =>
                               context.push(Routes.educationArticle(a.slug)),
                         ),
@@ -107,7 +110,7 @@ class _EducationLibraryScreenState extends ConsumerState<EducationLibraryScreen>
                     const SizedBox(height: 8),
                     MedicalDisclaimer(
                       text:
-                          'শিক্ষামূলক বিষয়বস্তু — রোগনির্ণয় নয়। উদ্বেগজনক লক্ষণ দেখা দিলে যোগ্য চর্মরোগ বিশেষজ্ঞের পরামর্শ নিন।',
+                          t('app.edu.disclaimer', 'শিক্ষামূলক বিষয়বস্তু — রোগনির্ণয় নয়। উদ্বেগজনক লক্ষণ দেখা দিলে যোগ্য চর্মরোগ বিশেষজ্ঞের পরামর্শ নিন।'),
                     ),
                   ],
                 ),
@@ -150,6 +153,7 @@ class _ClassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     final overviewWords = info.overview.split(RegExp(r'\s+'));
     final truncated = overviewWords.length > 22
         ? '${overviewWords.take(22).join(' ')}…'
@@ -212,11 +216,11 @@ class _ClassCard extends StatelessWidget {
             Text(truncated, style: DcType.small()),
             const SizedBox(height: 8),
             Text(
-              'শুধু উদাহরণ — রোগনির্ণয় নয়।',
+              t('edu.class_image_caption', 'শুধু উদাহরণ — রোগনির্ণয় নয়।'),
               style: DcType.bangla(size: 11.5, color: DcColors.textLight),
             ),
             const SizedBox(height: 4),
-            Text('আরও পড়ুন',
+            Text(t('edu.read_more', 'আরও পড়ুন'),
                 style: DcType.body(
                     size: 13, weight: FontWeight.w600, color: accent)),
           ],
@@ -285,6 +289,7 @@ class _EducationClassScreenState extends ConsumerState<EducationClassScreen> {
       'pre malignant' => const Color(0xFF94632F),
       _ => const Color(0xFF32745E),
     };
+    String t(String k, String v) => T.of(context, k, v);
 
     Widget section(String title, String body, IconData icon) {
       return Padding(
@@ -321,7 +326,8 @@ class _EducationClassScreenState extends ConsumerState<EducationClassScreen> {
         children: [
           Row(
             children: [
-              const Text('Library', style: TextStyle(color: DcColors.textMuted, fontSize: 13)),
+              Text(t('edu.breadcrumb_library', 'Library'),
+                  style: const TextStyle(color: DcColors.textMuted, fontSize: 13)),
               const Icon(Icons.chevron_right_rounded, size: 16, color: DcColors.textMuted),
               Text(info.code.toUpperCase(),
                   style: const TextStyle(
@@ -352,7 +358,7 @@ class _EducationClassScreenState extends ConsumerState<EducationClassScreen> {
           const SizedBox(height: 14),
           ResultBanner(
             category: info.category,
-            subtitle: 'শুধু উদাহরণ — রোগনির্ণয় নয়।',
+            subtitle: t('edu.class_image_caption', 'শুধু উদাহরণ — রোগনির্ণয় নয়।'),
           ),
           const SizedBox(height: 16),
           ClipRRect(
@@ -366,14 +372,14 @@ class _EducationClassScreenState extends ConsumerState<EducationClassScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          section('ওভারভিউ', info.overview, Icons.description_outlined),
-          section('সাধারণ চেহারা', info.appearance, Icons.visibility_outlined),
-          section('সাধারণ লক্ষণ ও সতর্ক চিহ্ন', info.symptoms,
+          section(t('edu.overview', 'ওভারভিউ'), info.overview, Icons.description_outlined),
+          section(t('edu.appearance', 'সাধারণ চেহারা'), info.appearance, Icons.visibility_outlined),
+          section(t('edu.symptoms', 'সাধারণ লক্ষণ ও সতর্ক চিহ্ন'), info.symptoms,
               Icons.error_outline_rounded),
-          section('ত্বকের যত্ন ও সূর্য সুরক্ষা', info.care, Icons.favorite_outline),
-          section('কখন ডাক্তার দেখাবেন', info.whenToSeeDoctor,
+          section(t('edu.care', 'ত্বকের যত্ন ও সূর্য সুরক্ষা'), info.care, Icons.favorite_outline),
+          section(t('edu.when_doctor', 'কখন ডাক্তার দেখাবেন'), info.whenToSeeDoctor,
               Icons.medical_services_outlined),
-          section('সংক্ষিপ্ত বাংলা সারাংশ', info.banglaSummary,
+          section(t('edu.bangla_summary', 'সংক্ষিপ্ত বাংলা সারাংশ'), info.banglaSummary,
               Icons.translate_rounded),
           if (info.references.isNotEmpty)
             Padding(
@@ -382,7 +388,7 @@ class _EducationClassScreenState extends ConsumerState<EducationClassScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('তথ্যসূত্র', style: DcType.h5()),
+                    Text(t('edu.references', 'তথ্যসূত্র'), style: DcType.h5()),
                     const SizedBox(height: 8),
                     for (final ref in info.references)
                       Padding(
@@ -401,14 +407,14 @@ class _EducationClassScreenState extends ConsumerState<EducationClassScreen> {
             children: [
               Expanded(
                 child: DcButton.outline(
-                  label: 'সব ক্লাস',
+                  label: t('edu.all_classes_btn', 'সব ক্লাস'),
                   onPressed: () => context.push(Routes.library),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: DcButton.primary(
-                  label: 'একটি ছবি বিশ্লেষণ করুন',
+                  label: t('edu.analyze_image', 'একটি ছবি বিশ্লেষণ করুন'),
                   onPressed: () => context.go(Routes.scan),
                 ),
               ),
@@ -481,7 +487,7 @@ class _EducationArticleScreenState extends ConsumerState<EducationArticleScreen>
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          AppBadge(label: 'নিবন্ধ', icon: Icons.article_outlined),
+          AppBadge(label: T.of(context, 'edu.article', 'নিবন্ধ'), icon: Icons.article_outlined),
           const SizedBox(height: 12),
           Text(article.title, style: DcType.h1()),
           const SizedBox(height: 8),
@@ -508,7 +514,8 @@ class _EducationArticleScreenState extends ConsumerState<EducationArticleScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('তথ্যসূত্র', style: DcType.h5()),
+                    Text(T.of(context, 'edu.references', 'তথ্যসূত্র'),
+                        style: DcType.h5()),
                     const SizedBox(height: 8),
                     for (final ref in article.references)
                       Padding(
@@ -523,8 +530,8 @@ class _EducationArticleScreenState extends ConsumerState<EducationArticleScreen>
               ),
             ),
           MedicalDisclaimer(
-            text:
-                'রিমাইন্ডার: শিক্ষামূলক বিষয়বস্তু — রোগনির্ণয় নয়। উদ্বেগজনক লক্ষণ দেখা দিলে যোগ্য চর্মরোগ বিশেষজ্ঞের পরামর্শ নিন।',
+            text: T.of(context, 'edu.reminder',
+                'রিমাইন্ডার: শিক্ষামূলক বিষয়বস্তু — রোগনির্ণয় নয়। উদ্বেগজনক লক্ষণ দেখা দিলে যোগ্য চর্মরোগ বিশেষজ্ঞের পরামর্শ নিন।'),
           ),
           const SizedBox(height: 24),
         ],

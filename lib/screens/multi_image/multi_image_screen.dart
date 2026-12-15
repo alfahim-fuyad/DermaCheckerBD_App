@@ -35,6 +35,9 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
   String? _error;
   MultiImageReport? _report;
 
+  /// i18n helper usable from callbacks (reads the active language).
+  String _t(String k, String v) => T.of(context, k, v);
+
   Future<void> _pick() async {
     final paths = await ImagePickerBridge().pickMultiple(context, max: 6);
     if (paths.isEmpty) return;
@@ -47,7 +50,8 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
 
   Future<void> _compare() async {
     if (_paths.length < 2) {
-      setState(() => _error = 'Please select at least 2 images to compare.');
+      setState(() =>
+          _error = _t('mi.choose_two', 'Please select at least 2 images to compare.'));
       return;
     }
     final auth = ref.read(authProvider);
@@ -86,7 +90,7 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
       drawer: AppDrawer(current: Routes.multiImage),
       appBar: AppBar(
         leading: const DcBackLeading(),
-        title: const Text('Multi-Image Comparison'),
+        title: Text(t('mi.title', 'Multi-Image Comparison')),
         actions: const [DcMenuButton()],
       ),
       body: SingleChildScrollView(
@@ -95,17 +99,17 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AppBadge(
-              label: t('multi.badge', 'Multi-Image Disagreement'),
+              label: t('mi.eyebrow', 'Multi-Image Disagreement'),
               icon: Icons.layers_outlined,
             ),
             const SizedBox(height: 12),
             Text(
-              t('multi.title', 'Compare predictions across photos'),
+              t('app.mi.compare_photos', 'Compare predictions across photos'),
               style: DcType.h1(),
             ),
             const SizedBox(height: 8),
             Text(
-              t('multi.subtitle',
+              t('app.mi.subtitle',
                   'Upload 2-6 photos of the same lesion. The backend predicts each one and surfaces disagreement.'),
               style: DcType.small(),
             ),
@@ -157,7 +161,7 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            t('multi.select',
+                            t('mi.select_multiple',
                                 'Select multiple images of the same lesion'),
                             style: DcType.body(
                                 size: 15, weight: FontWeight.w700),
@@ -165,7 +169,7 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            t('multi.hint',
+                            t('app.mi.drop_hint',
                                 'JPG, PNG, WEBP · max 10 MB each · 2-6 images'),
                             style: DcType.small(),
                           ),
@@ -200,7 +204,8 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'Image ${i + 1} selected',
+                                t('app.mi.image_selected', 'Image {n} selected')
+                                    .replaceAll('{n}', '${i + 1}'),
                                 style: DcType.small(),
                               ),
                             ),
@@ -216,7 +221,7 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
                   ],
                   const SizedBox(height: 8),
                   DcButton.primary(
-                    label: t('multi.compare', 'Compare predictions'),
+                    label: t('mi.compare', 'Compare predictions'),
                     icon: Icons.compare_rounded,
                     expanded: true,
                     onPressed:
@@ -230,13 +235,14 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('How disagreement is computed', style: DcType.h5()),
+                  Text(t('mi.how_computed', 'How disagreement is computed'),
+                      style: DcType.h5()),
                   const SizedBox(height: 8),
                   for (final line in [
-                    'Each image is predicted separately — no averaging.',
-                    'The modal class is the most frequent top prediction.',
-                    'Agreement = percentage of images matching the modal class.',
-                    'Below 66% agreement the comparison is flagged as significant disagreement.',
+                    t('mi.how_1', 'Each image is predicted separately — no averaging.'),
+                    t('mi.how_2', 'The modal class is the most frequent top prediction.'),
+                    t('mi.how_3', 'Agreement = percentage of images matching the modal class.'),
+                    t('mi.how_4', 'Below 66% agreement the comparison is flagged as significant disagreement.'),
                   ])
                     Padding(
                       padding: const EdgeInsets.only(bottom: 5),
@@ -266,18 +272,18 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
                 children: [
                   StatBlock(
                     value: '${report.agreementPct.toStringAsFixed(0)}%',
-                    label: 'Agreement',
+                    label: t('mi.agreement', 'Agreement'),
                   ),
                   const SizedBox(width: 12),
                   StatBlock(
                     value: report.modalClass.toUpperCase(),
-                    label: 'Modal class',
+                    label: t('mi.modal_class', 'Modal class'),
                     valueColor: DcColors.text,
                   ),
                   const SizedBox(width: 12),
                   StatBlock(
                     value: '${report.disagreeingImages.length}',
-                    label: 'Disagreeing images',
+                    label: t('mi.disagreeing', 'Disagreeing images'),
                     valueColor: report.disagreeingImages.isEmpty
                         ? DcColors.accent
                         : DcColors.warning,
@@ -298,7 +304,8 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
                             children: [
                               Text(
                                 row.fileName.isEmpty
-                                    ? 'Image ${row.index + 1}'
+                                    ? t('app.mi.image_n', 'Image {n}')
+                                        .replaceAll('{n}', '${row.index + 1}')
                                     : row.fileName,
                                 style: DcType.body(
                                     size: 14, weight: FontWeight.w600),
@@ -311,7 +318,7 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               Text(
-                                'conf ${(row.confidence * 100).toStringAsFixed(1)}%',
+                                '${t('mi.confidence', 'conf')} ${(row.confidence * 100).toStringAsFixed(1)}%',
                                 style: DcType.xs(),
                               ),
                             ],
@@ -326,7 +333,7 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
-                              'disagrees',
+                              t('mi.disagrees', 'disagrees'),
                               style: DcType.xs(
                                   color: const Color(0xFF92400E),
                                   weight: FontWeight.w700),
@@ -342,7 +349,8 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Recommendation', style: DcType.h5()),
+                      Text(t('mi.recommendation', 'Recommendation'),
+                          style: DcType.h5()),
                       const SizedBox(height: 6),
                       Text(report.recommendation, style: DcType.small()),
                     ],
@@ -352,9 +360,10 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: MedicalDisclaimer(
-                    boldPrefix: 'Significant disagreement:',
-                    text:
-                        'the images produced different top classes. This does NOT auto-average predictions — recheck the photos and consider professional review.',
+                    boldPrefix: t('app.mi.significant_prefix',
+                        'Significant disagreement:'),
+                    text: t('app.mi.significant_body',
+                        'the images produced different top classes. This does NOT auto-average predictions — recheck the photos and consider professional review.'),
                   ),
                 ),
             ],

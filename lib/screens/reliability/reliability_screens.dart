@@ -97,7 +97,7 @@ class _ReliabilityCheckScreenState
       drawer: AppDrawer(current: Routes.reliability),
       appBar: AppBar(
         leading: const DcBackLeading(),
-        title: const Text('AI Reliability Check'),
+        title: Text(t('rel.eyebrow', 'AI Reliability Check')),
         actions: const [DcMenuButton()],
       ),
       body: Stack(
@@ -108,16 +108,16 @@ class _ReliabilityCheckScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AppBadge(
-                    label: t('reliability.badge', 'AI Reliability Check'),
+                    label: t('rel.eyebrow', 'AI Reliability Check'),
                     icon: Icons.show_chart),
                 const SizedBox(height: 12),
                 Text(
-                    t('reliability.title',
+                    t('app.rel.compare_title',
                         'Compare predictions across modified versions of your image'),
                     style: DcType.h1()),
                 const SizedBox(height: 8),
                 Text(
-                  t('reliability.subtitle',
+                  t('rd.stability_not_correctness',
                       'Stability describes the model, not medical correctness.'),
                   style: DcType.small(),
                 ),
@@ -143,9 +143,9 @@ class _ReliabilityCheckScreenState
                       UploadArea(
                         icon: Icons.show_chart,
                         title: _file == null
-                            ? t('reliability.drop', 'Select an image to check')
-                            : 'Image ready',
-                        subtitle: t('reliability.formats', 'JPG, PNG, WEBP · max 10 MB'),
+                            ? t('rel.drop_text', 'Select an image to check')
+                            : t('app.rel.image_ready', 'Image ready'),
+                        subtitle: t('sc.upload_hint', 'JPG, PNG, WEBP · max 10 MB'),
                         hasFile: _file != null,
                         preview: _file != null
                             ? Image.file(_file!, fit: BoxFit.cover)
@@ -154,7 +154,7 @@ class _ReliabilityCheckScreenState
                       ),
                       const SizedBox(height: 14),
                       DcButton.primary(
-                        label: t('reliability.run', 'Run reliability check'),
+                        label: t('rel.run_check', 'Run reliability check'),
                         expanded: true,
                         onPressed:
                             (_file != null && !_running) ? _run : null,
@@ -167,16 +167,17 @@ class _ReliabilityCheckScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('What is checked', style: DcType.h5()),
+                      Text(t('rel.what_checks', 'What is checked'),
+                          style: DcType.h5()),
                       const SizedBox(height: 8),
                       Text(
-                        'brightness ±15%, contrast ±15%, 5° rotation${kReliabilityTransforms.contains('mirror') ? ', mirror' : ''}',
+                        '${t('app.rel.transforms', 'brightness ±15%, contrast ±15%, 5° rotation')}${kReliabilityTransforms.contains('mirror') ? ', mirror' : ''}',
                         style: DcType.small(),
                       ),
                       const SizedBox(height: 8),
                       MedicalDisclaimer(
-                        text:
-                            'Agreement measures prediction stability across transforms. It does not tell you whether the prediction is medically correct.',
+                        text: t('rel.disclaimer',
+                            'Agreement measures prediction stability across transforms. It does not tell you whether the prediction is medically correct.'),
                       ),
                     ],
                   ),
@@ -199,12 +200,13 @@ class _ReliabilityCheckScreenState
                       borderRadius: BorderRadius.circular(DcRadii.xl),
                       boxShadow: DcShadows.xl,
                     ),
-                    child: const Column(
+                    child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        CircularProgressIndicator(),
-                        SizedBox(height: 12),
-                        Text('Running the reliability check…'),
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: 12),
+                        Text(t('app.rel.running',
+                            'Running the reliability check…')),
                       ],
                     ),
                   ),
@@ -226,6 +228,7 @@ class _ReliabilityReportView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     final agreement = (report['agreement_pct'] as num?)?.toDouble() ?? 0;
     final stable = report['stable'] == true;
     final original = report['original'] as Map? ?? {};
@@ -242,18 +245,18 @@ class _ReliabilityReportView extends StatelessWidget {
           children: [
             StatBlock(
               value: '${agreement.toStringAsFixed(0)}%',
-              label: 'Stability',
+              label: t('rel.stability', 'Stability'),
             ),
             const SizedBox(width: 12),
             StatBlock(
               value: '$originalConfidence%',
-              label: 'Original confidence',
+              label: t('rel.original_confidence', 'Original confidence'),
               valueColor: DcColors.text,
             ),
             const SizedBox(width: 12),
             StatBlock(
               value: '${flips.length}',
-              label: 'Flipped variants',
+              label: t('rel.flipped_variants', 'Flipped variants'),
               valueColor: flips.isEmpty ? DcColors.accent : DcColors.warning,
             ),
           ],
@@ -262,25 +265,26 @@ class _ReliabilityReportView extends StatelessWidget {
         ResultBanner(
           category: (original['category'] ?? '').toString(),
           title:
-              'Original prediction: ${(original['predicted_class'] ?? '').toString().toUpperCase()}',
+              '${t('rel.original_prediction', 'Original prediction')}: ${(original['predicted_class'] ?? '').toString().toUpperCase()}',
           subtitle:
-              'Confidence ${(((original['confidence'] as num?)?.toDouble() ?? 0) * 100).toStringAsFixed(1)}%',
+              '${t('rel.confidence', 'Confidence')} ${(((original['confidence'] as num?)?.toDouble() ?? 0) * 100).toStringAsFixed(1)}%',
         ),
         const SizedBox(height: 16),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Transform results', style: DcType.h5()),
+              Text(t('rel.transform_results', 'Transform results'),
+                  style: DcType.h5()),
               const SizedBox(height: 10),
               // Table header.
               Row(
                 children: [
                   const Expanded(flex: 3, child: SizedBox()),
-                  const Expanded(
+                  Expanded(
                       flex: 2,
-                      child: Text('Same class?',
-                          style: TextStyle(
+                      child: Text(t('rel.matches', 'Same class?'),
+                          style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: DcColors.textMuted))),
@@ -317,8 +321,8 @@ class _ReliabilityReportView extends StatelessWidget {
                                 v['prediction'] is Map &&
                                         v['prediction']['predicted_class'] ==
                                             original['predicted_class']
-                                    ? 'Yes'
-                                    : 'No',
+                                    ? t('common.yes', 'Yes')
+                                    : t('common.no', 'No'),
                                 style: DcType.xs(
                                   color: v['prediction'] is Map &&
                                           v['prediction']['predicted_class'] ==
@@ -343,9 +347,10 @@ class _ReliabilityReportView extends StatelessWidget {
               if (!stable) ...[
                 const SizedBox(height: 10),
                 MedicalDisclaimer(
-                  boldPrefix: 'Unstable prediction:',
-                  text:
-                      'the top class changed under mild transforms. Treat this result with extra caution.',
+                  boldPrefix: t('app.rel.unstable_prefix',
+                      'Unstable prediction:'),
+                  text: t('app.rel.unstable_body',
+                      'the top class changed under mild transforms. Treat this result with extra caution.'),
                 ),
               ],
             ],
@@ -373,6 +378,9 @@ class _ReliabilityDashboardScreenState
   bool _loading = true;
   String? _error;
 
+  /// i18n helper usable from callbacks (reads the active language).
+  String _t(String k, String v) => T.of(context, k, v);
+
   @override
   void initState() {
     super.initState();
@@ -384,7 +392,8 @@ class _ReliabilityDashboardScreenState
     if (!auth.isAuthed) {
       setState(() {
         _loading = false;
-        _error = 'Sign in to see your saved stability checks.';
+        _error = _t('app.rd.signin_required',
+            'Sign in to see your saved stability checks.');
       });
       return;
     }
@@ -405,6 +414,7 @@ class _ReliabilityDashboardScreenState
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     if (_loading) {
       return Scaffold(
         appBar: AppBar(),
@@ -418,7 +428,7 @@ class _ReliabilityDashboardScreenState
         drawer: AppDrawer(current: Routes.reliabilityDashboard),
         appBar: AppBar(
           leading: const DcBackLeading(),
-          title: const Text('Reliability dashboard'),
+          title: Text(t('rd.title', 'Reliability dashboard')),
           actions: const [DcMenuButton()],
         ),
         body: DcError(message: _error!, onRetry: _load),
@@ -445,7 +455,7 @@ class _ReliabilityDashboardScreenState
       drawer: AppDrawer(current: Routes.reliabilityDashboard),
       appBar: AppBar(
         leading: const DcBackLeading(),
-        title: const Text('Reliability dashboard'),
+        title: Text(t('rd.title', 'Reliability dashboard')),
         actions: const [DcMenuButton()],
       ),
       body: SingleChildScrollView(
@@ -461,7 +471,9 @@ class _ReliabilityDashboardScreenState
                   Row(
                     children: [
                       Expanded(
-                          child: Text('Documented model metrics',
+                          child: Text(
+                              t('rd.documented_metrics',
+                                  'Documented model metrics'),
                               style: DcType.h5())),
                       AppBadge(label: 'ResNet50 / HAM10000'),
                     ],
@@ -470,23 +482,24 @@ class _ReliabilityDashboardScreenState
                   Row(
                     children: [
                       StatBlock(
-                          value: '73.49%', label: 'Test accuracy'),
+                          value: '73.49%',
+                          label: t('rd.test_accuracy', 'Test accuracy')),
                       const SizedBox(width: 12),
                       StatBlock(
                           value: '61.67%',
-                          label: 'Macro F1',
+                          label: t('rd.macro_f1', 'Macro F1'),
                           valueColor: DcColors.secondary),
                       const SizedBox(width: 12),
                       StatBlock(
                           value: '95.77%',
-                          label: 'Macro AUC',
+                          label: t('rd.macro_auc', 'Macro AUC'),
                           valueColor: DcColors.accent),
                     ],
                   ),
                   const SizedBox(height: 14),
                   MedicalDisclaimer(
-                    text:
-                        'These numbers come from the model\u2019s training pipeline as documented in the project README. They are not independently verified and do not establish clinical validity. ECE / Brier score require a labelled validation set and are not available yet.',
+                    text: t('app.rd.metrics_note',
+                        'These numbers come from the model\u2019s training pipeline as documented in the project README. They are not independently verified and do not establish clinical validity. ECE / Brier score require a labelled validation set and are not available yet.'),
                   ),
                 ],
               ),
@@ -498,23 +511,24 @@ class _ReliabilityDashboardScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Your saved prediction stability',
+                  Text(t('rd.saved_stability',
+                      'Your saved prediction stability'),
                       style: DcType.h5()),
                   const SizedBox(height: 14),
                   Row(
                     children: [
                       StatBlock(
                           value: '${withReliability.length}',
-                          label: 'Saved checks'),
+                          label: t('rd.saved_checks', 'Saved checks')),
                       const SizedBox(width: 12),
                       StatBlock(
                           value: '${avgAgreement.toStringAsFixed(0)}%',
-                          label: 'Average agreement',
+                          label: t('rd.average_agreement', 'Average agreement'),
                           valueColor: DcColors.secondary),
                       const SizedBox(width: 12),
                       StatBlock(
                           value: '$stableCount',
-                          label: 'Stable predictions',
+                          label: t('rd.stable_predictions', 'Stable predictions'),
                           valueColor: DcColors.accent),
                     ],
                   ),
@@ -522,11 +536,12 @@ class _ReliabilityDashboardScreenState
                   SizedBox(
                     height: 180,
                     child: series.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text(
-                                'No reliability data yet — run a scan or reliability check first.',
-                                style:
-                                    TextStyle(color: DcColors.textMuted)))
+                                t('app.rd.no_chart_data',
+                                    'No reliability data yet — run a scan or reliability check first.'),
+                                style: const TextStyle(
+                                    color: DcColors.textMuted)))
                         : LineChart(
                             LineChartData(
                               minY: 0,
@@ -581,7 +596,8 @@ class _ReliabilityDashboardScreenState
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Chart shows up to 20 checks. Agreement describes model stability, not correctness.',
+                    t('app.rd.chart_note',
+                        'Chart shows up to 20 checks. Agreement describes model stability, not correctness.'),
                     style: DcType.xs(color: DcColors.textMuted),
                   ),
                 ],
@@ -594,10 +610,12 @@ class _ReliabilityDashboardScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Confidence ≠ accuracy', style: DcType.h5()),
+                  Text(t('rd.confidence_not_accuracy', 'Confidence ≠ accuracy'),
+                      style: DcType.h5()),
                   const SizedBox(height: 6),
                   Text(
-                    'The confidence score is the model\u2019s softmax probability for its top guess. A high number means internal certainty, not medical correctness.',
+                    t('rd.confidence_body',
+                        'The confidence score is the model\u2019s softmax probability for its top guess. A high number means internal certainty, not medical correctness.'),
                     style: DcType.small(),
                   ),
                 ],
@@ -608,10 +626,12 @@ class _ReliabilityDashboardScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Stability ≠ correctness', style: DcType.h5()),
+                  Text(t('rd.stability_not_correctness', 'Stability ≠ correctness'),
+                      style: DcType.h5()),
                   const SizedBox(height: 6),
                   Text(
-                    'Agreement across mild transforms shows how consistent the model is on this image. A stable wrong answer is still wrong.',
+                    t('rd.stability_body',
+                        'Agreement across mild transforms shows how consistent the model is on this image. A stable wrong answer is still wrong.'),
                     style: DcType.small(),
                   ),
                 ],

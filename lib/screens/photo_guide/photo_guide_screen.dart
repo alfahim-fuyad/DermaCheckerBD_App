@@ -89,18 +89,18 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
       drawer: AppDrawer(current: Routes.photoGuide),
       appBar: AppBar(
         leading: const DcBackLeading(),
-        title: const Text('Image quality checker'),
+        title: Text(t('pg.title', 'Image quality checker')),
         actions: const [DcMenuButton()],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           AppBadge(
-              label: t('photo_guide.badge', 'Smart Photo Guide'),
+              label: t('pg.eyebrow', 'Smart Photo Guide'),
               icon: Icons.image_outlined),
           const SizedBox(height: 12),
           Text(
-            t('photo_guide.title', 'Image quality checker'),
+            t('pg.title', 'Image quality checker'),
             style: DcType.h1(),
           ),
           const SizedBox(height: 16),
@@ -116,14 +116,17 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('What we check', style: DcType.h5()),
+                    Text(t('pg.what_we_check', 'What we check'),
+                        style: DcType.h5()),
                     const SizedBox(height: 10),
-                    for (final line in const [
-                      'Sharpness / blur (Laplacian variance)',
-                      'Brightness (mean luminance)',
-                      'Exposure (clipping in shadows / highlights)',
-                      'Aspect ratio & framing',
-                      'Skin plausibility (skin-tone pixel ratio)',
+                    for (final line in [
+                      t('pg.check_blur', 'Sharpness / blur (Laplacian variance)'),
+                      t('pg.check_brightness', 'Brightness (mean luminance)'),
+                      t('pg.check_exposure',
+                          'Exposure (clipping in shadows / highlights)'),
+                      t('pg.check_aspect', 'Aspect ratio & framing'),
+                      t('pg.check_skin',
+                          'Skin plausibility (skin-tone pixel ratio)'),
                     ])
                       Padding(
                         padding: const EdgeInsets.only(bottom: 6),
@@ -139,12 +142,14 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
                       ),
                     const SizedBox(height: 8),
                     Text(
-                      'The live check runs the same algorithm on the backend (the extension module adds a JSON endpoint for it — see docs/BACKEND_EXTENSIONS.md). The Scan flow always runs these checks automatically with the real backend.',
+                      t('app.pg.note',
+                          'The live check runs the same algorithm on the backend (the extension module adds a JSON endpoint for it — see docs/BACKEND_EXTENSIONS.md). The Scan flow always runs these checks automatically with the real backend.'),
                       style: DcType.xs(),
                     ),
                     const SizedBox(height: 12),
                     DcButton.primary(
-                      label: 'Run the full analysis instead',
+                      label: t('app.pg.run_full',
+                          'Run the full analysis instead'),
                       icon: Icons.center_focus_strong_outlined,
                       expanded: true,
                       onPressed: () => context.go(Routes.scan),
@@ -183,12 +188,12 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
                               ),
                               const SizedBox(height: 10),
                               Text(
-                                t('photo_guide.select',
-                                    'Select an image to check'),
+                                t('pg.drop_text', 'Select an image to check'),
                                 style: DcType.body(
                                     size: 15, weight: FontWeight.w700),
                               ),
-                              Text('JPG, PNG, WEBP · max 10 MB',
+                              Text(
+                                  t('pg.drop_hint', 'JPG, PNG, WEBP · max 10 MB'),
                                   style: DcType.small()),
                             ],
                           )
@@ -213,7 +218,7 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),
                       SizedBox(width: 10),
-                      Text('Checking quality…'),
+                      Text(t('pg.preparing', 'Checking quality…')),
                     ],
                   ),
                 ],
@@ -229,7 +234,8 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: Text('Quality report', style: DcType.h5()),
+                        child: Text(t('pg.quality_report', 'Quality report'),
+                            style: DcType.h5()),
                       ),
                       QualityGauge(
                         score: report.overallScore,
@@ -240,8 +246,10 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
                   const SizedBox(height: 6),
                   Text(
                     report.suitable
-                        ? 'Suitable — this image passed the quality checks.'
-                        : 'Not suitable — see the failed checks below.',
+                        ? t('app.pg.suitable_msg',
+                            'Suitable — this image passed the quality checks.')
+                        : t('app.pg.notsuitable_msg',
+                            'Not suitable — see the failed checks below.'),
                     style: DcType.small(
                         weight: FontWeight.w700,
                         color: report.suitable
@@ -285,7 +293,7 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
                   if (report.suitable) ...[
                     const SizedBox(height: 6),
                     DcButton.primary(
-                      label: 'Continue to prediction',
+                      label: t('pg.run_prediction', 'Continue to prediction'),
                       icon: Icons.arrow_forward_rounded,
                       expanded: true,
                       onPressed: () => context.go(Routes.scan),
@@ -297,8 +305,8 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
           ],
           const SizedBox(height: 14),
           MedicalDisclaimer(
-            text:
-                'The quality score is a heuristic, not a medical suitability certificate.',
+            text: t('pg.disclaimer',
+                'The quality score is a heuristic, not a medical suitability certificate.'),
           ),
           const SizedBox(height: 24),
         ],

@@ -23,19 +23,20 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lang = ref.watch(localeProvider);
+    String t(String k, String v) => T.of(context, k, v);
     return Scaffold(
       drawer: AppDrawer(current: Routes.settings),
       appBar: AppBar(
         leading: const DcBackLeading(),
-        title: const Text('Settings'),
+        title: Text(t('app.settings_title', 'Settings')),
         actions: const [DcMenuButton()],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          AppBadge(label: 'Settings', icon: Icons.settings_outlined),
+          AppBadge(label: t('app.settings_title', 'Settings'), icon: Icons.settings_outlined),
           const SizedBox(height: 12),
-          Text('App settings', style: DcType.h1()),
+          Text(t('app.settings_h1', 'App settings'), style: DcType.h1()),
           const SizedBox(height: 16),
 
           // Language.
@@ -43,10 +44,11 @@ class SettingsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Language / ভাষা', style: DcType.h5()),
+                Text(t('nav.language', 'Language / ভাষা'), style: DcType.h5()),
                 const SizedBox(height: 4),
                 Text(
-                  'Switches the interface between English and Bengali, like the website toggle.',
+                  t('app.lang_desc',
+                      'Switches the interface between English and Bengali, like the website toggle.'),
                   style: DcType.xs(),
                 ),
                 const SizedBox(height: 12),
@@ -79,10 +81,11 @@ class SettingsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Server', style: DcType.h5()),
+                Text(t('app.server', 'Server'), style: DcType.h5()),
                 const SizedBox(height: 8),
                 Text(
-                  'The app talks to the existing DermaCheckerBD backend:',
+                  t('app.server_desc',
+                      'The app talks to the existing DermaCheckerBD backend:'),
                   style: DcType.xs(),
                 ),
                 const SizedBox(height: 6),
@@ -92,7 +95,8 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Authentication tokens are stored in Android Keystore-backed secure storage. Provider API keys (Gemini / Groq / OpenRouter) stay on the server and are never shipped in the app.',
+                  t('app.server_security',
+                      'Authentication tokens are stored in Android Keystore-backed secure storage. Provider API keys (Gemini / Groq / OpenRouter) stay on the server and are never shipped in the app.'),
                   style: DcType.xs(),
                 ),
               ],
@@ -105,18 +109,21 @@ class SettingsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Information', style: DcType.h5()),
+                Text(t('app.information', 'Information'), style: DcType.h5()),
                 const SizedBox(height: 8),
-                _linkTile(context, Icons.shield_outlined, 'Privacy & Disclaimer',
+                _linkTile(context, Icons.shield_outlined,
+                    t('nav.privacy', 'Privacy & Disclaimer'),
                     () => context.push(Routes.privacy)),
-                _linkTile(context, Icons.info_outline_rounded, 'About the project',
+                _linkTile(context, Icons.info_outline_rounded,
+                    t('about.title_short', 'About the project'),
                     () => context.push(Routes.about)),
-                _linkTile(context, Icons.help_outline_rounded, 'How it works',
+                _linkTile(context, Icons.help_outline_rounded,
+                    t('nav.how_it_works', 'How it works'),
                     () => context.push(Routes.howItWorks)),
                 _linkTile(
                   context,
                   Icons.open_in_new_rounded,
-                  'Open the website',
+                  t('app.open_website', 'Open the website'),
                   () => launchUrl(Uri.parse(AppConfig.baseUrl),
                       mode: LaunchMode.externalApplication),
                 ),
@@ -125,9 +132,9 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           MedicalDisclaimer(
-            boldPrefix: 'Research use only:',
-            text:
-                'DermaCheckerBD is an experimental research prototype — not a medical device and not a diagnosis. Predictions are unverified and may be wrong.',
+            boldPrefix: t('app.research_prefix', 'Research use only:'),
+            text: t('app.research_body',
+                'DermaCheckerBD is an experimental research prototype — not a medical device and not a diagnosis. Predictions are unverified and may be wrong.'),
           ),
         ],
       ),

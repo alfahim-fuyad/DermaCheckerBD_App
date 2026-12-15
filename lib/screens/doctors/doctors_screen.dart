@@ -17,6 +17,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/i18n/app_i18n.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/app_models.dart';
@@ -152,28 +153,30 @@ class _DoctorsScreenState extends ConsumerState<DoctorsScreen> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
+    String t(String k, String v) => T.of(context, k, v);
     return Scaffold(
       drawer: AppDrawer(current: Routes.doctors),
       appBar: AppBar(
         leading: const DcBackLeading(),
-        title: const Text('Find nearby dermatologists & hospitals'),
+        title: Text(t('docs.title', 'Find nearby dermatologists & hospitals')),
         actions: const [DcMenuButton()],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           AppBadge(
-            label: 'Nearby medical services',
+            label: t('docs.eyebrow', 'Nearby medical services'),
             icon: Icons.location_on_outlined,
           ),
           const SizedBox(height: 12),
           Text(
-            'Find nearby dermatologists & hospitals',
+            t('docs.title', 'Find nearby dermatologists & hospitals'),
             style: DcType.h1(),
           ),
           const SizedBox(height: 6),
           Text(
-            'Searches OpenStreetMap data via the backend (Geoapify). A listing is not a recommendation — always call ahead.',
+            t('app.docs.sub',
+                'Searches OpenStreetMap data via the backend (Geoapify). A listing is not a recommendation — always call ahead.'),
             style: DcType.small(),
           ),
           const SizedBox(height: 16),
@@ -181,8 +184,8 @@ class _DoctorsScreenState extends ConsumerState<DoctorsScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: MedicalDisclaimer(
-                text:
-                    'The Geoapify API key is not configured on the backend, so search is disabled. Configure GEOAPIFY_API_KEY to enable this feature.',
+                text: t('docs.not_configured_body',
+                    'The Geoapify API key is not configured on the backend, so search is disabled. Configure GEOAPIFY_API_KEY to enable this feature.'),
               ),
             ),
           if (_error != null)
@@ -208,7 +211,9 @@ class _DoctorsScreenState extends ConsumerState<DoctorsScreen> {
                   children: [
                     Expanded(
                       child: DcButton.primary(
-                        label: _scanning ? 'Scanning…' : 'Use my location',
+                        label: _scanning
+                            ? t('docs.scanning', 'Scanning…')
+                            : t('docs.use_my_location', 'Use my location'),
                         icon: Icons.my_location_outlined,
                         onPressed: _scanning ? null : _useMyLocation,
                       ),
@@ -218,7 +223,8 @@ class _DoctorsScreenState extends ConsumerState<DoctorsScreen> {
                 const SizedBox(height: 12),
                 DcTextField(
                   controller: _search,
-                  hint: 'Or type a city / area (e.g. Dhaka, Chittagong)',
+                  hint: t('docs.manual_search_ph',
+                      'Or type a city / area (e.g. Dhaka, Chittagong)'),
                   onFieldSubmitted: (_) => _manualSearch(),
                 ),
                 const SizedBox(height: 12),
@@ -227,7 +233,8 @@ class _DoctorsScreenState extends ConsumerState<DoctorsScreen> {
                     Expanded(
                       child: DropdownButtonFormField<int>(
                         value: _radius,
-                        decoration: const InputDecoration(labelText: 'Radius'),
+                        decoration: InputDecoration(
+                            labelText: t('docs.radius_label', 'Radius')),
                         items: [
                           for (final r in kDoctorRadiusChoices)
                             DropdownMenuItem(
@@ -248,7 +255,8 @@ class _DoctorsScreenState extends ConsumerState<DoctorsScreen> {
                           ),
                           Expanded(
                             child: Text(
-                              'Dermatologists only',
+                              t('docs.dermatologist_only',
+                                  'Dermatologists only'),
                               style: DcType.xs(),
                             ),
                           ),
@@ -261,7 +269,9 @@ class _DoctorsScreenState extends ConsumerState<DoctorsScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: DcButton.outline(
-                    label: _scanning ? 'Searching…' : 'Search',
+                    label: _scanning
+                        ? t('docs.geocoding', 'Searching…')
+                        : t('docs.search', 'Search'),
                     icon: Icons.search_rounded,
                     onPressed: _scanning ? null : _manualSearch,
                   ),
@@ -339,16 +349,17 @@ class _DoctorsScreenState extends ConsumerState<DoctorsScreen> {
                   if (_scanning)
                     Container(
                       color: const Color(0x8C0F172A),
-                      child: const Center(
+                      child: Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.radar_rounded,
+                            const Icon(Icons.radar_rounded,
                                 color: DcColors.primary, size: 40),
-                            SizedBox(height: 10),
+                            const SizedBox(height: 10),
                             Text(
-                              'Scanning nearby services…',
-                              style: TextStyle(color: Colors.white),
+                              t('app.docs.scanning_map',
+                                  'Scanning nearby services…'),
+                              style: const TextStyle(color: Colors.white),
                             ),
                           ],
                         ),
@@ -376,7 +387,7 @@ class _DoctorsScreenState extends ConsumerState<DoctorsScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Results'
+                        '${t('docs.results', 'Results')}'
                         '${result != null ? ' · ${result.facilities.length}' : ''}',
                         style: DcType.h5(),
                       ),
@@ -388,12 +399,14 @@ class _DoctorsScreenState extends ConsumerState<DoctorsScreen> {
                 const SizedBox(height: 10),
                 if (result == null)
                   Text(
-                    'Run a search to see nearby hospitals and clinics.',
+                    t('docs.no_search',
+                        'Run a search to see nearby hospitals and clinics.'),
                     style: DcType.small(),
                   )
                 else if (result.facilities.isEmpty)
                   Text(
-                    'No facilities found in this radius. Try a bigger radius.',
+                    t('app.docs.none_found',
+                        'No facilities found in this radius. Try a bigger radius.'),
                     style: DcType.small(),
                   )
                 else
@@ -407,8 +420,8 @@ class _DoctorsScreenState extends ConsumerState<DoctorsScreen> {
           ),
           const SizedBox(height: 12),
           MedicalDisclaimer(
-            text:
-                'A hospital listing does not confirm dermatology services — always call ahead to confirm.',
+            text: t('docs.disclaimer',
+                'A hospital listing does not confirm dermatology services — always call ahead to confirm.'),
           ),
         ],
       ),
@@ -424,6 +437,7 @@ class _FacilityRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     final f = facility;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -463,11 +477,14 @@ class _FacilityRow extends StatelessWidget {
           const SizedBox(height: 6),
           Row(
             children: [
-              _typeBadge('Dermatologist', DcColors.accent, f.isDermatologist),
+              _typeBadge(t('docs.type.dermatologist', 'Dermatologist'),
+                  DcColors.accent, f.isDermatologist),
               const SizedBox(width: 6),
-              _typeBadge('Hospital', DcColors.secondary, f.isHospital),
+              _typeBadge(t('docs.type.hospital', 'Hospital'),
+                  DcColors.secondary, f.isHospital),
               const SizedBox(width: 6),
-              _typeBadge('Clinic', DcColors.primary, f.isClinic),
+              _typeBadge(
+                  t('docs.type.clinic', 'Clinic'), DcColors.primary, f.isClinic),
               const Spacer(),
               if (f.directionsUrl.isNotEmpty)
                 TextButton.icon(
@@ -476,7 +493,7 @@ class _FacilityRow extends StatelessWidget {
                     mode: LaunchMode.externalApplication,
                   ),
                   icon: const Icon(Icons.directions_outlined, size: 16),
-                  label: const Text('Directions'),
+                  label: Text(t('app.docs.directions', 'Directions')),
                   style: TextButton.styleFrom(
                     foregroundColor: DcColors.primary,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -489,7 +506,8 @@ class _FacilityRow extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                'Confirm dermatology services by phone.',
+                t('docs.confirm_specialty',
+                    'Confirm dermatology services by phone.'),
                 style: DcType.xs(
                     size: 10.5,
                     color: DcColors.textLight,

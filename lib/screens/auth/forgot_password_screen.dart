@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/i18n/app_i18n.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -60,9 +61,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     });
   }
 
+  /// i18n helper usable from callbacks (reads the active language).
+  String _t(String k, String v) => T.of(context, k, v);
+
   Future<void> _requestReset() async {
     if (_email.text.trim().isEmpty) {
-      setState(() => _error = 'Enter the e-mail you registered with.');
+      setState(
+          () => _error = _t('app.fpw_err_email', 'Enter the e-mail you registered with.'));
       return;
     }
     setState(() {
@@ -89,7 +94,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   Future<void> _verifyOtp() async {
     final code = _otp.map((c) => c.text).join();
     if (code.length < 6) {
-      setState(() => _error = 'Enter the 6-digit code from the e-mail.');
+      setState(
+          () => _error = _t('app.fpw_err_code', 'Enter the 6-digit code from the e-mail.'));
       return;
     }
     setState(() {
@@ -119,7 +125,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       _startCooldown();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('A new code has been sent.')),
+          SnackBar(
+              content: Text(
+                  _t('app.code_sent', 'A new code has been sent.'))),
         );
       }
     } on ApiException catch (e) {
@@ -129,7 +137,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   Future<void> _setPassword() async {
     if (_password.text.isEmpty || _password2.text.isEmpty) {
-      setState(() => _error = 'Enter and confirm the new password.');
+      setState(
+          () => _error = _t('app.fpw_err_newpw', 'Enter and confirm the new password.'));
       return;
     }
     final pwError = validatePassword(_password.text);
@@ -138,7 +147,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       return;
     }
     if (_password.text != _password2.text) {
-      setState(() => _error = 'The two password fields didn\u2019t match.');
+      setState(
+          () => _error = _t('app.auth_err_password2', 'The two password fields didn\u2019t match.'));
       return;
     }
     setState(() {
@@ -151,7 +161,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           .resetPassword(_password.text, _password2.text);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Password updated — sign in with the new password.')),
+          SnackBar(
+              content: Text(_t('app.pw_updated',
+                  'Password updated — sign in with the new password.'))),
         );
         context.go(Routes.login);
       }
@@ -165,21 +177,25 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     final title = switch (_step) {
-      1 => 'Forgot password',
-      2 => 'Verify code',
-      _ => 'Set new password',
+      1 => t('auth.forgot_password', 'Forgot password'),
+      2 => t('app.fpw_verify_title', 'Verify code'),
+      _ => t('app.fpw_set_title', 'Set new password'),
     };
     final subtitle = switch (_step) {
-      1 => 'We e-mail a 6-digit single-use code (valid 5 minutes).',
-      2 => 'Type the 6-digit code from the e-mail we just sent.',
-      _ => 'Choose a new password for your account.',
+      1 => t('app.fpw_sub1',
+          'We e-mail a 6-digit single-use code (valid 5 minutes).'),
+      2 => t('app.fpw_sub2',
+          'Type the 6-digit code from the e-mail we just sent.'),
+      _ => t('app.fpw_sub3',
+          'Choose a new password for your account.'),
     };
 
     return Scaffold(
       backgroundColor: DcColors.bgSoft,
       appBar: AppBar(
-        title: const Text('Back to sign in'),
+        title: Text(t('app.back_to_signin', 'Back to sign in')),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () {
@@ -196,7 +212,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             child: AuthCard(
-              badge: 'Account recovery',
+              badge: t('app.account_recovery', 'Account recovery'),
               badgeIcon: Icons.enhanced_encryption_outlined,
               title: title,
               subtitle: subtitle,
@@ -225,13 +241,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   if (_step == 1) ...[
                     DcTextField(
                       controller: _email,
-                      label: 'E-mail',
+                      label: t('app.email_label', 'E-mail'),
                       hint: 'you@example.com',
                       keyboardType: TextInputType.emailAddress,
                     ),
                     const SizedBox(height: 16),
                     DcButton.primary(
-                      label: 'Send code',
+                      label: t('app.send_code', 'Send code'),
                       expanded: true,
                       icon: Icons.mark_email_unread_outlined,
                       onPressed: _loading ? null : _requestReset,
@@ -241,7 +257,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     OtpBoxes(controllers: _otp),
                     const SizedBox(height: 16),
                     DcButton.primary(
-                      label: 'Verify code',
+                      label: t('app.verify_code', 'Verify code'),
                       expanded: true,
                       onPressed: _loading ? null : _verifyOtp,
                     ),
@@ -251,8 +267,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                         onPressed: _resendIn > 0 ? null : _resend,
                         child: Text(
                           _resendIn > 0
-                              ? 'Resend code in ${_resendIn}s'
-                              : 'Resend code',
+                              ? t('app.resend_in', 'Resend code in {sec}s')
+                                  .replaceAll('{sec}', '$_resendIn')
+                              : t('app.resend_code', 'Resend code'),
                         ),
                       ),
                     ),
@@ -260,19 +277,19 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   if (_step == 3) ...[
                     DcTextField(
                       controller: _password,
-                      label: 'New password',
+                      label: t('app.new_password', 'New password'),
                       obscureText: true,
                       validator: validatePassword,
                     ),
                     const SizedBox(height: 12),
                     DcTextField(
                       controller: _password2,
-                      label: 'Confirm new password',
+                      label: t('app.confirm_new_password', 'Confirm new password'),
                       obscureText: true,
                     ),
                     const SizedBox(height: 16),
                     DcButton.primary(
-                      label: 'Update password',
+                      label: t('app.update_password', 'Update password'),
                       expanded: true,
                       onPressed: _loading ? null : _setPassword,
                     ),

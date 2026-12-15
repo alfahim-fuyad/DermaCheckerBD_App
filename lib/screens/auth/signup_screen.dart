@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/i18n/app_i18n.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -15,6 +16,7 @@ import '../../navigation/app_router.dart';
 import '../../providers/providers.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_inputs.dart';
+import '../home/home_shell.dart';
 import 'auth_card.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
@@ -81,11 +83,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
                   child: AuthCard(
-                    badge: 'New account',
+                    badge: T.of(context, 'auth.new_account', 'New account'),
                     badgeIcon: Icons.person_add_alt_1_rounded,
-                    title: 'Create account',
-                    subtitle:
-                        'Sign up to save your prediction history and use the Lesion Follow-up Tracker.',
+                    title: T.of(context, 'auth.create_account', 'Create account'),
+                    subtitle: T.of(context, 'auth.signup_sub',
+                        'Sign up to save your prediction history and use the Lesion Follow-up Tracker.'),
                     child: Form(
                       key: _formKey,
                       child: Column(
@@ -93,26 +95,29 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                         children: [
                           DcTextField(
                             controller: _username,
-                            label: 'Username',
+                            label: T.of(context, 'app.username', 'Username'),
                             hint: 'e.g. fahim_2026',
                             validator: (v) => (v == null || v.trim().length < 3)
-                                ? 'Enter a username (3+ characters).'
+                                ? T.of(context, 'app.auth_err_username',
+                                    'Enter a username (3+ characters).')
                                 : null,
                           ),
                           const SizedBox(height: 12),
                           DcTextField(
                             controller: _password,
-                            label: 'Password',
+                            label: T.of(context, 'auth.password_label', 'Password'),
                             obscureText: true,
                             validator: validatePassword,
                           ),
                           const SizedBox(height: 12),
                           DcTextField(
                             controller: _password2,
-                            label: 'Confirm password',
+                            label: T.of(context, 'app.confirm_password',
+                                'Confirm password'),
                             obscureText: true,
                             validator: (v) => v != _password.text
-                                ? 'The two password fields didn\u2019t match.'
+                                ? T.of(context, 'app.auth_err_password2',
+                                    'The two password fields didn\u2019t match.')
                                 : null,
                           ),
                           if (_fieldErrors != null && _fieldErrors!.isNotEmpty)
@@ -120,7 +125,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                               (e) => Padding(
                                 padding: const EdgeInsets.only(top: 8),
                                 child: Text(
-                                  '${_prettyField(e.key)}: ${e.value.join(' ')}',
+                                  '${_prettyField(context, e.key)}: ${e.value.join(' ')}',
                                   style: DcType.small(color: DcColors.danger),
                                 ),
                               ),
@@ -143,7 +148,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                           ],
                           const SizedBox(height: 16),
                           DcButton.primary(
-                            label: 'Create account',
+                            label: T.of(context, 'auth.create_account',
+                                'Create account'),
                             expanded: true,
                             onPressed: _loading ? null : _submit,
                           ),
@@ -153,13 +159,14 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                'Already have an account?',
-                                style:
-                                    DcType.small(color: DcColors.textMuted),
+                                T.of(context, 'auth.have_account',
+                                    'Already have an account?'),
+                                style: DcType.small(color: DcColors.textMuted),
                               ),
                               TextButton(
                                 onPressed: () => context.go(Routes.login),
-                                child: const Text('Sign in'),
+                                child: Text(
+                                    T.of(context, 'auth.sign_in', 'Sign in')),
                               ),
                             ],
                           ),
@@ -176,9 +183,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     );
   }
 
-  String _prettyField(String key) => switch (key) {
-        'username' => 'Username',
-        'password' => 'Password',
+  String _prettyField(BuildContext context, String key) => switch (key) {
+        'username' =>
+          T.of(context, 'app.username', 'Username'),
+        'password' =>
+          T.of(context, 'auth.password_label', 'Password'),
         _ => key,
       };
 }

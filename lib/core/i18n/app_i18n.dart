@@ -8,6 +8,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'translations.g.dart';
 
@@ -61,16 +62,28 @@ class InheritedLang extends InheritedWidget {
 }
 
 /// Locale state provider (EN / বাংলা toggle).
+///
+/// The choice is persisted to SharedPreferences (`dc_lang`) so the app
+/// reopens in the language the user picked — like the website's
+/// `derma_lang` cookie. Splash restores it before any screen renders.
 class LocaleNotifier extends Notifier<AppLanguage> {
+  static const String _prefsKey = 'dc_lang';
+
   @override
   AppLanguage build() => AppLanguage.en;
 
-  Future<void> load(AppLanguage initial) async {
-    state = initial;
+  /// Restore the persisted language at startup (called from splash).
+  Future<void> restore() async {
+    final prefs = await SharedPreferences.getInstance();
+    state = prefs.getString(_prefsKey) == 'bn'
+        ? AppLanguage.bn
+        : AppLanguage.en;
   }
 
   Future<void> set(AppLanguage lang) async {
     state = lang;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefsKey, lang == AppLanguage.bn ? 'bn' : 'en');
   }
 }
 

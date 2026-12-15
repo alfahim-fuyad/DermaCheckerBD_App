@@ -44,6 +44,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
   final _nameController = TextEditingController();
 
+  /// i18n helper usable from callbacks (reads the active language).
+  String _t(String k, String v) => T.of(context, k, v);
+
   Future<void> _pick(ImageSource source) async {
     setState(() {
       _error = null;
@@ -59,15 +62,17 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       final size = await x.length();
       if (size > AppConfig.maxUploadBytes) {
         setState(() {
-          _error =
-              'That file is ${Fmt.bytes(size)} — the limit is 10 MB. Please choose a smaller image.';
+          _error = _t('app.sc.file_too_large',
+                  'That file is {size} — the limit is 10 MB. Please choose a smaller image.')
+              .replaceAll('{size}', Fmt.bytes(size));
         });
         return;
       }
       final type = _contentType(x.name);
       if (!AppConfig.allowedImageTypes.contains(type)) {
         setState(() {
-          _error = 'Unsupported file type. Please use JPG, PNG, or WEBP.';
+          _error = _t('mi.unsupported_file',
+              'Unsupported file type. Please use JPG, PNG, or WEBP.');
         });
         return;
       }
@@ -221,7 +226,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AppBadge(
-                  label: t('predict.badge', 'Skin image prediction'),
+                  label: t('predict.eyebrow', 'Skin image prediction'),
                   icon: Icons.center_focus_strong_outlined),
               const SizedBox(height: 12),
               Text(
@@ -305,12 +310,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                           ? Icons.add_photo_alternate_outlined
                           : Icons.image_outlined,
                       title: _file == null
-                          ? t('predict.drop', 'Take a photo or choose from gallery')
-                          : (_fileName ?? 'Selected image'),
+                          ? t('predict.drop_text',
+                              'Take a photo or choose from gallery')
+                          : (_fileName ?? t('mi.selected_files', 'Selected image')),
                       subtitle: _file == null
-                          ? t('predict.formats',
+                          ? t('predict.drop_hint',
                               'Tap to browse · JPG, PNG, WEBP · max 10 MB')
-                          : t('predict.replace_hint', 'Tap to replace'),
+                          : t('app.sc.tap_to_replace', 'Tap to replace'),
                       hasFile: _file != null,
                       preview: _file != null
                           ? Image.file(_file!, fit: BoxFit.cover)
@@ -323,7 +329,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                         children: [
                           Expanded(
                             child: DcButton.outline(
-                              label: t('predict.replace', 'Replace'),
+                              label: t('app.sc.replace', 'Replace'),
                               icon: Icons.refresh_rounded,
                               onPressed: () => _showSourceSheet(t),
                             ),
@@ -331,7 +337,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: DcButton.outlineDanger(
-                              label: t('predict.remove', 'Remove'),
+                              label: t('trd.remove', 'Remove'),
                               icon: Icons.delete_outline_rounded,
                               onPressed: _clear,
                             ),
@@ -342,8 +348,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                     const SizedBox(height: 14),
                     DcTextField(
                       controller: _nameController,
-                      label: t('predict.image_name_label', 'Image name (optional)'),
-                      hint: t('predict.image_name_hint', 'e.g. left-arm-mole'),
+                      label:
+                          '${t('predict.image_name', 'Image name')} ${t('common.optional', '(optional)')}',
+                      hint: t('app.sc.image_name_hint', 'e.g. left-arm-mole'),
                     ),
                     const SizedBox(height: 12),
                     Container(
@@ -373,7 +380,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                     if (_uploading && _progress > 0) ...[
                       const SizedBox(height: 10),
                       Text(
-                        'Uploading… ${( _progress * 100).round()}%',
+                        t('app.sc.uploading', 'Uploading… {p}%').replaceAll(
+                            '{p}', '${(_progress * 100).round()}'),
                         style: DcType.xs(),
                       ),
                       const SizedBox(height: 6),
@@ -428,8 +436,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
               ),
               const SizedBox(height: 14),
               MedicalDisclaimer(
-                boldPrefix: 'Important:',
-                text: t('predict.disclaimer',
+                boldPrefix:
+                    t('common.medical_disclaimer_title', 'Important:'),
+                text: t('app.sc.disclaimer_body',
                     'a high confidence score does not mean the prediction is medically correct. This system is developed for educational/research purposes and is not a medical diagnostic tool. Consult a qualified dermatologist or healthcare professional for proper evaluation.'),
               ),
             ],
@@ -460,7 +469,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined,
                   color: DcColors.primary),
-              title: Text(t('predict.camera', 'Take a photo with the camera')),
+              title: Text(t('app.sc.camera',
+                  'Take a photo with the camera')),
               onTap: () {
                 Navigator.of(context).pop();
                 _pick(ImageSource.camera);
@@ -469,7 +479,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
             ListTile(
               leading: const Icon(Icons.photo_library_outlined,
                   color: DcColors.primary),
-              title: Text(t('predict.gallery', 'Choose from gallery')),
+              title: Text(t('app.sc.gallery', 'Choose from gallery')),
               onTap: () {
                 Navigator.of(context).pop();
                 _pick(ImageSource.gallery);

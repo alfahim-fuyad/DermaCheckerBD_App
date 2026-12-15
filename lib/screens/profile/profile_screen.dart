@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/i18n/app_i18n.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -34,6 +35,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _saving = false;
   String? _error;
   String? _success;
+
+  /// i18n helper usable from callbacks (reads the active language).
+  String _t(String k, String v) => T.of(context, k, v);
 
   @override
   void initState() {
@@ -72,7 +76,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       setState(() {
         _saving = false;
         _editing = false;
-        _success = 'Profile updated.';
+        _success = _t('app.profile.updated', 'Profile updated.');
       });
     } on ApiException catch (e) {
       setState(() {
@@ -87,18 +91,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text(
-            'You will need to sign in again to see your prediction history, lesion tracker and dashboard.'),
+        title: Text(_t('app.profile.signout_title', 'Sign out?')),
+        content: Text(_t('app.profile.signout_body',
+            'You will need to sign in again to see your prediction history, lesion tracker and dashboard.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(_t('common.cancel', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: TextButton.styleFrom(foregroundColor: DcColors.danger),
-            child: const Text('Sign out'),
+            child: Text(_t('nav.sign_out', 'Sign out')),
           ),
         ],
       ),
@@ -120,6 +124,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     final auth = ref.watch(authProvider);
     if (!auth.isAuthed) {
       return SingleChildScrollView(
@@ -129,19 +134,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: 40),
             EmptyState(
               icon: Icons.person_outline_rounded,
-              title: 'You are browsing as a guest',
-              subtitle:
-                  'Sign in to see your profile, prediction history and lesion tracker.',
+              title: t('guest.drawer_note_title', 'You are browsing as a guest'),
+              subtitle: t('app.profile.guest_sub',
+                  'Sign in to see your profile, prediction history and lesion tracker.'),
               action: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   DcButton.primary(
-                    label: 'Sign in',
+                    label: t('auth.sign_in', 'Sign in'),
                     onPressed: () => context.go(Routes.login),
                   ),
                   const SizedBox(width: 10),
                   DcButton.outline(
-                    label: 'Create account',
+                    label: t('auth.create_account', 'Create account'),
                     onPressed: () => context.go(Routes.signup),
                   ),
                 ],
@@ -233,7 +238,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         children: [
                           Expanded(
                             child: _quickStat(
-                              'Predictions',
+                              t('profile.predictions', 'Predictions'),
                               Icons.center_focus_strong_outlined,
                               DcColors.primary,
                               Routes.history,
@@ -242,7 +247,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: _quickStat(
-                              'Tracked lesions',
+                              t('profile.tracked_lesions', 'Tracked lesions'),
                               Icons.calendar_month_outlined,
                               DcColors.accent,
                               Routes.tracker,
@@ -271,7 +276,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     const Icon(Icons.space_dashboard_outlined,
                         color: DcColors.primary, size: 24),
                     const SizedBox(height: 8),
-                    Text('Dashboard', style: DcType.small(
+                    Text(t('nav.dashboard', 'Dashboard'), style: DcType.small(
                         weight: FontWeight.w700, color: DcColors.text)),
                   ],
                 ),
@@ -286,7 +291,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     const Icon(Icons.settings_outlined,
                         color: DcColors.secondary, size: 24),
                     const SizedBox(height: 8),
-                    Text('Settings',
+                    Text(t('app.profile.settings', 'Settings'),
                         style: DcType.small(
                             weight: FontWeight.w700, color: DcColors.text)),
                   ],
@@ -305,72 +310,89 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               Row(
                 children: [
                   Expanded(
-                      child: Text('Profile details', style: DcType.h5())),
+                      child:
+                          Text(t('profile.details', 'Profile details'), style: DcType.h5())),
                   if (!_editing)
                     TextButton.icon(
                       onPressed: () =>
                           setState(() => _editing = true),
                       icon: const Icon(Icons.edit_outlined, size: 16),
-                      label: const Text('Edit profile'),
+                      label: Text(t('profile.edit_profile', 'Edit profile')),
                     ),
                 ],
               ),
               const SizedBox(height: 10),
               if (!_editing) ...[
-                _detailTile('Name', user.displayName),
-                _detailTile('Username', user.username),
-                _detailTile('Email',
-                    user.email.isEmpty ? '— add an e-mail to enable password reset —' : user.email),
-                _detailTile('Phone', profile.phone.isEmpty ? '—' : profile.phone),
-                _detailTile('Sex', _sexLabel(profile.sex)),
-                _detailTile('Age', profile.age?.toString() ?? '—'),
-                _detailTile('Location', profile.location.isEmpty ? '—' : profile.location),
+                _detailTile(t('profile.name', 'Name'), user.displayName),
+                _detailTile(t('profile.username', 'Username'), user.username),
+                _detailTile(t('profile.email', 'Email'),
+                    user.email.isEmpty
+                        ? t('app.profile.add_email_hint',
+                            '— add an e-mail to enable password reset —')
+                        : user.email),
+                _detailTile(t('profile.phone', 'Phone'),
+                    profile.phone.isEmpty ? '—' : profile.phone),
+                _detailTile(t('profile.sex', 'Sex'), _sexLabel(profile.sex)),
+                _detailTile(t('profile.age', 'Age'), profile.age?.toString() ?? '—'),
+                _detailTile(t('profile.location', 'Location'),
+                    profile.location.isEmpty ? '—' : profile.location),
               ] else ...[
-                DcTextField(controller: _name, label: 'Name'),
+                DcTextField(controller: _name, label: t('profile.name', 'Name')),
                 const SizedBox(height: 10),
                 DcTextField(
                   controller: _email,
-                  label: 'Email',
+                  label: t('profile.email', 'Email'),
                   keyboardType: TextInputType.emailAddress,
                 ),
                 const SizedBox(height: 10),
-                DcTextField(controller: _phone, label: 'Phone'),
+                DcTextField(controller: _phone, label: t('profile.phone', 'Phone')),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   value: _sex,
-                  decoration: const InputDecoration(labelText: 'Sex'),
-                  items: const [
+                  decoration: InputDecoration(labelText: t('profile.sex', 'Sex')),
+                  items: [
                     DropdownMenuItem(value: '', child: Text('—')),
-                    DropdownMenuItem(value: 'female', child: Text('Female')),
-                    DropdownMenuItem(value: 'male', child: Text('Male')),
-                    DropdownMenuItem(value: 'other', child: Text('Other')),
+                    DropdownMenuItem(
+                        value: 'female',
+                        child: Text(t('app.profile.sex_female', 'Female'))),
+                    DropdownMenuItem(
+                        value: 'male',
+                        child: Text(t('app.profile.sex_male', 'Male'))),
+                    DropdownMenuItem(
+                        value: 'other',
+                        child: Text(t('app.profile.sex_other', 'Other'))),
                     DropdownMenuItem(
                         value: 'prefer_not_to_say',
-                        child: Text('Prefer not to say')),
+                        child: Text(t('app.profile.sex_not_say',
+                            'Prefer not to say'))),
                   ],
                   onChanged: (v) => setState(() => _sex = v ?? ''),
                 ),
                 const SizedBox(height: 10),
                 DcTextField(
                   controller: _age,
-                  label: 'Age',
+                  label: t('profile.age', 'Age'),
                   keyboardType: TextInputType.number,
                 ),
                 const SizedBox(height: 10),
-                DcTextField(controller: _location, label: 'Location'),
+                DcTextField(
+                    controller: _location,
+                    label: t('profile.location', 'Location')),
                 const SizedBox(height: 16),
                 Row(
                   children: [
                     Expanded(
                       child: DcButton.primary(
-                        label: _saving ? 'Saving…' : 'Save changes',
+                        label: _saving
+                            ? t('app.profile.saving', 'Saving…')
+                            : t('profile.save', 'Save changes'),
                         onPressed: _saving ? null : _save,
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: DcButton.outline(
-                        label: 'Cancel',
+                        label: t('common.cancel', 'Cancel'),
                         onPressed: () {
                           _fillForm();
                           setState(() => _editing = false);
@@ -397,7 +419,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         SizedBox(
           width: double.infinity,
           child: DcButton.outlineDanger(
-            label: 'Sign out',
+            label: t('nav.sign_out', 'Sign out'),
             icon: Icons.logout_rounded,
             onPressed: _logout,
           ),
@@ -407,10 +429,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   String _sexLabel(String sex) => switch (sex) {
-        'female' => 'Female',
-        'male' => 'Male',
-        'other' => 'Other',
-        'prefer_not_to_say' => 'Prefer not to say',
+        'female' => _t('app.profile.sex_female', 'Female'),
+        'male' => _t('app.profile.sex_male', 'Male'),
+        'other' => _t('app.profile.sex_other', 'Other'),
+        'prefer_not_to_say' => _t('app.profile.sex_not_say', 'Prefer not to say'),
         _ => '—',
       };
 

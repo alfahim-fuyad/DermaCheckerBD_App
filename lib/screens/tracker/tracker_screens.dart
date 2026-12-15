@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/i18n/app_i18n.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -72,16 +73,18 @@ class _TrackerIndexScreenState extends ConsumerState<TrackerIndexScreen> {
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     final auth = ref.watch(authProvider);
     if (!auth.isAuthed) {
       return SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: EmptyState(
           icon: Icons.lock_outline_rounded,
-          title: 'The tracker is private to your account',
-          subtitle: 'Sign in to save lesion records and follow-up photos.',
+          title: t('app.tr.private_title', 'The tracker is private to your account'),
+          subtitle: t('app.tr.private_sub',
+              'Sign in to save lesion records and follow-up photos.'),
           action: DcButton.primary(
-            label: 'Sign in',
+            label: t('auth.sign_in', 'Sign in'),
             onPressed: () => context.go(Routes.login),
           ),
         ),
@@ -93,7 +96,7 @@ class _TrackerIndexScreenState extends ConsumerState<TrackerIndexScreen> {
       drawer: AppDrawer(current: Routes.tracker),
       appBar: AppBar(
         leading: const DcBackLeading(),
-        title: const Text('Lesion Follow-up Tracker'),
+        title: Text(t('tr.title', 'Lesion Follow-up Tracker')),
         actions: const [DcMenuButton()],
       ),
       body: _loading && records == null
@@ -103,17 +106,18 @@ class _TrackerIndexScreenState extends ConsumerState<TrackerIndexScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  AppBadge(label: 'Follow-up', icon: Icons.calendar_month_outlined),
+                  AppBadge(label: t('tr.eyebrow', 'Follow-up'), icon: Icons.calendar_month_outlined),
                   const SizedBox(height: 10),
-                  Text('Lesion Follow-up Tracker', style: DcType.h1()),
+                  Text(t('tr.title', 'Lesion Follow-up Tracker'), style: DcType.h1()),
                   const SizedBox(height: 6),
                   Text(
-                    'Save skin lesion photos with dates and review them over time. Private to your account.',
+                    t('tr.subtitle',
+                        'Save skin lesion photos with dates and review them over time. Private to your account.'),
                     style: DcType.small(),
                   ),
                   const SizedBox(height: 16),
                   DcButton.primary(
-                    label: 'Create new lesion record',
+                    label: t('tr.create_new', 'Create new lesion record'),
                     icon: Icons.add_circle_outline_rounded,
                     expanded: true,
                     onPressed: () async {
@@ -124,10 +128,11 @@ class _TrackerIndexScreenState extends ConsumerState<TrackerIndexScreen> {
                   const SizedBox(height: 18),
                   if (_error != null) DcError(message: _error!, onRetry: _load),
                   if (records != null && records.isEmpty)
-                    const EmptyState(
+                    EmptyState(
                       icon: Icons.hide_image_outlined,
-                      title: 'No tracked lesions yet.',
-                      subtitle: 'Create a record and add the first photo.',
+                      title: t('tr.no_tracked', 'No tracked lesions yet.'),
+                      subtitle: t('tr.create_first',
+                          'Create a record and add the first photo.'),
                     )
                   else
                     for (final r in records ?? const [])
@@ -148,7 +153,7 @@ class _TrackerIndexScreenState extends ConsumerState<TrackerIndexScreen> {
                                   children: [
                                     Text(r.label, style: DcType.h5()),
                                     const SizedBox(height: 4),
-                                    Text('Reference ${r.lesionId}',
+                                    Text('${t('tr.reference', 'Reference')} ${r.lesionId}',
                                         style: DcType.mono(size: 11)),
                                     const SizedBox(height: 6),
                                     Row(
@@ -164,7 +169,7 @@ class _TrackerIndexScreenState extends ConsumerState<TrackerIndexScreen> {
                                                 BorderRadius.circular(999),
                                           ),
                                           child: Text(
-                                            '${r.photoCount} photo${r.photoCount == 1 ? '' : 's'}',
+                                            '${r.photoCount} ${t('tr.photos', 'photo')}${r.photoCount == 1 ? '' : 's'}',
                                             style: DcType.xs(
                                                 weight: FontWeight.w600),
                                           ),
@@ -183,7 +188,7 @@ class _TrackerIndexScreenState extends ConsumerState<TrackerIndexScreen> {
                                       ],
                                     ),
                                     const SizedBox(height: 6),
-                                    Text('Created ${Fmt.date(r.createdAt)}',
+                                    Text('${t('tr.created', 'Created')} ${Fmt.date(r.createdAt)}',
                                         style: DcType.xs(size: 10.5)),
                                   ],
                                 ),
@@ -196,9 +201,9 @@ class _TrackerIndexScreenState extends ConsumerState<TrackerIndexScreen> {
                       ),
                   const SizedBox(height: 8),
                   MedicalDisclaimer(
-                    boldPrefix: 'Important:',
-                    text:
-                        'The tracker is a personal observation aid. Image differences can be caused by lighting, distance, angle, and scale. It does not establish cancer progression.',
+                    boldPrefix: t('common.medical_disclaimer_title', 'Important:'),
+                    text: t('tr.disclaimer',
+                        'The tracker is a personal observation aid. Image differences can be caused by lighting, distance, angle, and scale. It does not establish cancer progression.'),
                   ),
                 ],
               ),
@@ -267,8 +272,9 @@ class _TrackerCreateScreenState extends ConsumerState<TrackerCreateScreen> {
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     return Scaffold(
-      appBar: AppBar(title: const Text('New lesion record')),
+      appBar: AppBar(title: Text(t('trc.title', 'New lesion record'))),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -279,25 +285,26 @@ class _TrackerCreateScreenState extends ConsumerState<TrackerCreateScreen> {
                 children: [
                   DcTextField(
                     controller: _label,
-                    label: 'Label',
-                    hint: 'e.g. Left forearm mole',
+                    label: t('trc.label', 'Label'),
+                    hint: t('trc.label_ph', 'e.g. Left forearm mole'),
                   ),
                   const SizedBox(height: 12),
                   DcTextField(
                     controller: _location,
-                    label: 'Body location (optional)',
-                    hint: 'e.g. left forearm',
+                    label: '${t('trc.body_location', 'Body location')} ${t('common.optional', '(optional)')}',
+                    hint: t('trc.body_location_ph', 'e.g. left forearm'),
                   ),
                   const SizedBox(height: 12),
                   DcTextField(
                     controller: _notes,
-                    label: 'Notes (optional)',
+                    label: '${t('trc.notes', 'Notes')} ${t('common.optional', '(optional)')}',
                     maxLines: 3,
                   ),
                   const SizedBox(height: 12),
                   DcTextField(
                     controller: _photoNote,
-                    label: 'First photo note (optional)',
+                    label: t('app.trc.first_photo_note',
+                        'First photo note (optional)'),
                   ),
                   const SizedBox(height: 14),
                   InkWell(
@@ -320,7 +327,8 @@ class _TrackerCreateScreenState extends ConsumerState<TrackerCreateScreen> {
                                 const Icon(Icons.add_photo_alternate_outlined,
                                     color: DcColors.primary, size: 26),
                                 const SizedBox(height: 8),
-                                Text('Add the first photo (optional)',
+                                Text(t('app.trc.add_first_photo',
+                                        'Add the first photo (optional)'),
                                     style: DcType.small()),
                               ],
                             )
@@ -336,7 +344,7 @@ class _TrackerCreateScreenState extends ConsumerState<TrackerCreateScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                Text('Tap to change',
+                                Text(t('app.tr.tap_to_change', 'Tap to change'),
                                     style: DcType.xs()),
                               ],
                             ),
@@ -357,7 +365,7 @@ class _TrackerCreateScreenState extends ConsumerState<TrackerCreateScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Records are private to your account.',
+                            t('trc.private', 'Records are private to your account.'),
                             style: DcType.xs(),
                           ),
                         ),
@@ -374,14 +382,16 @@ class _TrackerCreateScreenState extends ConsumerState<TrackerCreateScreen> {
                     children: [
                       Expanded(
                         child: DcButton.primary(
-                          label: _saving ? 'Creating…' : 'Create record',
+                          label: _saving
+                              ? t('app.trc.creating', 'Creating…')
+                              : t('trc.create', 'Create record'),
                           onPressed: _saving ? null : _save,
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: DcButton.outline(
-                          label: 'Cancel',
+                          label: t('trc.cancel', 'Cancel'),
                           onPressed: () => context.pop(),
                         ),
                       ),
@@ -414,6 +424,9 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
   bool _loading = true;
   bool _savingPhoto = false;
   String? _error;
+
+  /// i18n helper usable from callbacks (reads the active language).
+  String _t(String k, String v) => T.of(context, k, v);
 
   final _note = TextEditingController();
   String _date = '';
@@ -448,7 +461,8 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
   Future<void> _addPhoto() async {
     final auth = ref.read(authProvider);
     if (_photoPath == null) {
-      setState(() => _error = 'Choose a photo first.');
+      setState(
+          () => _error = _t('app.trd.choose_photo_first', 'Choose a photo first.'));
       return;
     }
     setState(() {
@@ -495,18 +509,18 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete this record?'),
-        content: const Text(
-            'The lesion record and all its photos will be permanently deleted.'),
+        title: Text(_t('trdel.title', 'Delete this record?')),
+        content: Text(_t('trdel.warning',
+            'The lesion record and all its photos will be permanently deleted.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(_t('common.cancel', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: TextButton.styleFrom(foregroundColor: DcColors.danger),
-            child: const Text('Delete'),
+            child: Text(_t('common.delete', 'Delete')),
           ),
         ],
       ),
@@ -538,7 +552,12 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
       final path = await ref
           .read(pdfServiceProvider)
           .saveBytes(bytes, 'lesion_${widget.lesionId}.pdf');
-      if (mounted) context.openPdf(path, 'Lesion ${widget.lesionId}');
+      if (mounted)
+        context.openPdf(
+          path,
+          _t('app.trd.lesion_ref', 'Lesion {id}')
+              .replaceAll('{id}', widget.lesionId),
+        );
     } on ExtensionUnavailable catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -562,6 +581,7 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     if (_loading) {
       return Scaffold(
         appBar: AppBar(),
@@ -572,7 +592,10 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
     if (lesion == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: DcError(message: _error ?? 'Record not found.', onRetry: _load),
+        body: DcError(
+            message:
+                _error ?? t('app.trd.record_not_found', 'Record not found.'),
+            onRetry: _load),
       );
     }
     final photos = lesion.photos;
@@ -587,10 +610,10 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
         children: [
           AppBadge(label: lesion.lesionId, icon: Icons.tag_rounded),
           const SizedBox(height: 10),
-          Text('Photo timeline', style: DcType.h2()),
+          Text(t('trd.photo_timeline', 'Photo timeline'), style: DcType.h2()),
           const SizedBox(height: 4),
           Text(
-            'Created ${Fmt.date(lesion.createdAt)}'
+            '${t('trd.created', 'Created')} ${Fmt.date(lesion.createdAt)}'
             '${lesion.bodyLocation.isNotEmpty ? ' · ${lesion.bodyLocation}' : ''}',
             style: DcType.small(),
           ),
@@ -599,7 +622,7 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
             children: [
               Expanded(
                 child: DcButton.outline(
-                  label: 'PDF summary',
+                  label: t('trd.pdf_summary', 'PDF summary'),
                   icon: Icons.picture_as_pdf_outlined,
                   onPressed: _pdf,
                 ),
@@ -607,7 +630,7 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: DcButton.outlineDanger(
-                  label: 'Delete record',
+                  label: t('trd.delete_record', 'Delete record'),
                   icon: Icons.delete_outline_rounded,
                   onPressed: _deleteRecord,
                 ),
@@ -621,7 +644,7 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Add a new photo', style: DcType.h5()),
+                Text(t('trd.add_photo', 'Add a new photo'), style: DcType.h5()),
                 const SizedBox(height: 12),
                 InkWell(
                   borderRadius: BorderRadius.circular(DcRadii.sm),
@@ -637,8 +660,8 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
                     }
                   },
                   child: InputDecorator(
-                    decoration:
-                        const InputDecoration(labelText: 'Date of photo'),
+                    decoration: InputDecoration(
+                        labelText: t('trd.date', 'Date of photo')),
                     child: Text(Fmt.date(_date), style: DcType.small()),
                   ),
                 ),
@@ -665,7 +688,7 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
                               const Icon(Icons.add_a_photo_outlined,
                                   size: 18, color: DcColors.primary),
                               const SizedBox(width: 8),
-                              Text('Choose photo',
+                              Text(t('app.trd.choose_photo', 'Choose photo'),
                                   style: DcType.small()),
                             ],
                           )
@@ -681,7 +704,8 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              Text('Tap to change', style: DcType.xs()),
+                              Text(t('app.tr.tap_to_change', 'Tap to change'),
+                                  style: DcType.xs()),
                             ],
                           ),
                   ),
@@ -689,11 +713,13 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
                 const SizedBox(height: 12),
                 DcTextField(
                   controller: _note,
-                  label: 'Note (optional)',
+                  label: '${t('trd.note', 'Note')} ${t('common.optional', '(optional)')}',
                 ),
                 const SizedBox(height: 14),
                 DcButton.primary(
-                  label: _savingPhoto ? 'Saving…' : 'Add photo',
+                  label: _savingPhoto
+                      ? t('app.trd.saving', 'Saving…')
+                      : t('trd.add_photo', 'Add photo'),
                   icon: Icons.check_circle_outline_rounded,
                   expanded: true,
                   onPressed: _savingPhoto ? null : _addPhoto,
@@ -709,10 +735,11 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
 
           // Timeline.
           if (photos.isEmpty)
-            const EmptyState(
+            EmptyState(
               icon: Icons.timeline_outlined,
-              title: 'No photos yet.',
-              subtitle: 'Add the first follow-up photo above.',
+              title: t('trd.no_photos', 'No photos yet.'),
+              subtitle: t('trd.add_first',
+                  'Add the first follow-up photo above.'),
             )
           else
             DcTimeline(
@@ -769,7 +796,8 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Side-by-side comparison', style: DcType.h5()),
+                  Text(t('trd.side_by_side', 'Side-by-side comparison'),
+                      style: DcType.h5()),
                   const SizedBox(height: 12),
                   Row(
                     children: [
@@ -790,7 +818,8 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
                               ),
                             ),
                             const SizedBox(height: 6),
-                            Text('First · ${Fmt.date(first.capturedAt)}',
+                            Text(
+                                '${t('trd.first', 'First')} · ${Fmt.date(first.capturedAt)}',
                                 style: DcType.xs(), textAlign: TextAlign.center),
                           ],
                         ),
@@ -813,7 +842,8 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
                               ),
                             ),
                             const SizedBox(height: 6),
-                            Text('Latest · ${Fmt.date(last.capturedAt)}',
+                            Text(
+                                '${t('trd.latest', 'Latest')} · ${Fmt.date(last.capturedAt)}',
                                 style: DcType.xs(), textAlign: TextAlign.center),
                           ],
                         ),
@@ -822,8 +852,8 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
                   ),
                   const SizedBox(height: 12),
                   MedicalDisclaimer(
-                    text:
-                        'Lighting, distance, angle, and scale can affect comparisons. The tracker does NOT establish cancer progression.',
+                    text: t('trd.compare_note',
+                        'Lighting, distance, angle, and scale can affect comparisons. The tracker does NOT establish cancer progression.'),
                   ),
                 ],
               ),
@@ -834,7 +864,7 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Notes', style: DcType.h5()),
+                  Text(t('trd.notes', 'Notes'), style: DcType.h5()),
                   const SizedBox(height: 6),
                   Text(lesion.notes, style: DcType.small()),
                 ],

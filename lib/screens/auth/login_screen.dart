@@ -11,6 +11,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config/app_config.dart';
+import '../../core/i18n/app_i18n.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -66,6 +67,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  /// i18n helper usable from callbacks (reads the active language).
+  String _t(String k, String v) => T.of(context, k, v);
+
   Future<void> _google() async {
     setState(() => _error = null);
     try {
@@ -81,7 +85,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         // No server client ID configured for this build → the Android SDK
         // does not return an idToken; explain the website fallback instead.
         _showGoogleFallback(
-          'Google sign-in is not configured in this build (missing web client ID).',
+          _t('app.google_no_config',
+              'Google sign-in is not configured in this build (missing web client ID).'),
         );
         return;
       }
@@ -96,19 +101,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (!mounted) return;
       if (e.code == 'sign_in_cancelled') return; // user backed out — silent
       if (e.code == 'network_error') {
-        setState(() => _error =
-            'No network connection. Check your internet and try again.');
+        setState(() => _error = _t('app.no_network',
+            'No network connection. Check your internet and try again.'));
         return;
       }
       // e.g. sign_in_failed / DEVELOPER_ERROR (code 10) → OAuth client
       // missing or mismatched SHA-1 for this build.
       _showGoogleFallback(
-        'Google sign-in could not start (${e.code}). This build may be '
-        'missing the Google OAuth client configuration.',
+        _t('app.google_start_failed',
+                'Google sign-in could not start ({code}). This build may be missing the Google OAuth client configuration.')
+            .replaceAll('{code}', e.code),
       );
     } catch (_) {
       if (mounted) {
-        _showGoogleFallback('Google sign-in failed unexpectedly.');
+        _showGoogleFallback(
+            _t('app.google_unexpected', 'Google sign-in failed unexpectedly.'));
       }
     }
   }
@@ -138,14 +145,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       color: DcColors.secondary, size: 22),
                 ),
                 const SizedBox(width: 12),
-                Expanded(child: Text('Google sign-in', style: DcType.h4())),
+                Expanded(
+                    child: Text(
+                        T.of(context, 'app.google_signin', 'Google sign-in'),
+                        style: DcType.h4())),
               ],
             ),
             const SizedBox(height: 10),
             Text(
-              '$reason\n\nYou can still use Google sign-in on the website — '
-              'it opens in your browser and completes there. E-mail sign-in '
-              'also works in the app.',
+              '$reason\n\n'
+              '${T.of(context, 'app.google_fallback_body', 'You can still use Google sign-in on the website — it opens in your browser and completes there. E-mail sign-in also works in the app.')}',
               style: DcType.small(),
             ),
             const SizedBox(height: 16),
@@ -153,7 +162,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               children: [
                 Expanded(
                   child: DcButton.primary(
-                    label: 'Open website',
+                    label: T.of(context, 'app.open_website', 'Open website'),
                     icon: Icons.open_in_new_rounded,
                     onPressed: () async {
                       final url = Uri.parse(
@@ -166,7 +175,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: DcButton.outline(
-                    label: 'Cancel',
+                    label: T.of(context, 'common.cancel', 'Cancel'),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ),
@@ -201,11 +210,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
                   child: AuthCard(
-                    badge: 'Welcome back',
+                    badge: T.of(context, 'auth.welcome_back', 'Welcome back'),
                     badgeIcon: Icons.login_rounded,
-                    title: 'Sign in',
-                    subtitle:
-                        'Access your saved prediction history and lesion tracker.',
+                    title: T.of(context, 'auth.sign_in', 'Sign in'),
+                    subtitle: T.of(context, 'auth.sign_in_sub',
+                        'Access your saved prediction history and lesion tracker.'),
                     child: Form(
                       key: _formKey,
                       child: Column(
@@ -213,23 +222,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         children: [
                           GoogleButton(onPressed: _loading ? null : _google),
                           const SizedBox(height: 14),
-                          const OrDivider(),
+                          OrDivider(
+                            label: T.of(context, 'auth.or_email',
+                                'or continue with email'),
+                          ),
                           const SizedBox(height: 14),
                           DcTextField(
                             controller: _username,
-                            label: 'Username or email',
-                            hint: 'you@example.com',
+                            label: T.of(context, 'auth.identifier_label',
+                                'Username or email'),
+                            hint: T.of(context, 'auth.identifier_ph',
+                                'you@example.com'),
                             validator: (v) => (v == null || v.trim().isEmpty)
-                                ? 'Enter your username or email.'
+                                ? T.of(context, 'app.auth_err_identifier',
+                                    'Enter your username or email.')
                                 : null,
                           ),
                           const SizedBox(height: 12),
                           DcTextField(
                             controller: _password,
-                            label: 'Password',
+                            label: T.of(context, 'auth.password_label',
+                                'Password'),
                             obscureText: true,
-                            validator: (v) =>
-                                (v == null || v.isEmpty) ? 'Enter your password.' : null,
+                            validator: (v) => (v == null || v.isEmpty)
+                                ? T.of(context, 'app.auth_err_password',
+                                    'Enter your password.')
+                                : null,
                           ),
                           if (_error != null) ...[
                             const SizedBox(height: 12),
@@ -248,7 +266,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ],
                           const SizedBox(height: 16),
                           DcButton.primary(
-                            label: 'Sign in',
+                            label: T.of(context, 'auth.sign_in', 'Sign in'),
                             expanded: true,
                             onPressed: _loading ? null : _submit,
                           ),
@@ -256,7 +274,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             alignment: Alignment.centerRight,
                             child: TextButton(
                               onPressed: () => context.go(Routes.forgotPassword),
-                              child: const Text('Forgot password?'),
+                              child: Text(T.of(context, 'auth.forgot_password',
+                                  'Forgot password?')),
                             ),
                           ),
                           const Divider(),
@@ -265,12 +284,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                'No account?',
+                                T.of(context, 'auth.no_account', 'No account?'),
                                 style: DcType.small(color: DcColors.textMuted),
                               ),
                               TextButton(
                                 onPressed: () => context.go(Routes.signup),
-                                child: const Text('Create one'),
+                                child: Text(T.of(
+                                    context, 'auth.create_account', 'Create one')),
                               ),
                             ],
                           ),

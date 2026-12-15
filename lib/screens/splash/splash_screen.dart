@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/i18n/app_i18n.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../navigation/app_router.dart';
@@ -30,6 +31,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   }
 
   Future<void> _bootstrapAndRoute() async {
+    // Restore the persisted UI language FIRST so the first frame already
+    // renders in the user's chosen language (EN/বাংলা).
+    await ref.read(localeProvider.notifier).restore();
     await ref.read(authProvider.notifier).bootstrap();
     // Small brand beat (also hides token-validation latency).
     await Future<void>.delayed(const Duration(milliseconds: 900));
@@ -46,6 +50,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     return Scaffold(
       body: Container(
         width: double.infinity,
@@ -64,7 +69,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             const DcWordmark(fontSize: 28),
             const SizedBox(height: 10),
             Text(
-              'A Smarter Way to Understand Your Skin',
+              t('app.splash_tagline', 'A Smarter Way to Understand Your Skin'),
               style: DcType.body(size: 14.5, color: DcColors.textMuted),
               textAlign: TextAlign.center,
             ),
@@ -76,7 +81,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             ),
             const SizedBox(height: 10),
             Text(
-              'AI-assisted skin lesion analysis',
+              t('app.splash_sub', 'AI-assisted skin lesion analysis'),
               style: DcType.xs(color: DcColors.textLight),
             ),
           ],

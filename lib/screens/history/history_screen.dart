@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/i18n/app_i18n.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -35,6 +36,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   bool _loading = true;
   bool _clearing = false;
   String? _error;
+
+  /// i18n helper usable from callbacks (reads the active language).
+  String _t(String k, String v) => T.of(context, k, v);
 
   @override
   void initState() {
@@ -77,18 +81,18 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Clear all predictions?'),
-        content: const Text(
-            'This permanently deletes every saved prediction and image in your history.'),
+        title: Text(_t('history.clear_confirm_title', 'Clear all predictions?')),
+        content: Text(_t('app.history.clear_all_body',
+            'This permanently deletes every saved prediction and image in your history.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(_t('common.cancel', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: TextButton.styleFrom(foregroundColor: DcColors.danger),
-            child: const Text('Clear all'),
+            child: Text(_t('history.clear_all', 'Clear all')),
           ),
         ],
       ),
@@ -102,7 +106,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           .clearAll(token: auth.token!);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('History cleared.')),
+          SnackBar(
+              content:
+                  Text(_t('app.history.cleared', 'History cleared.'))),
         );
         _load();
       }
@@ -122,18 +128,18 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete this prediction?'),
-        content: const Text(
-            'The prediction record and its image are removed from your history. This cannot be undone.'),
+        title: Text(_t('app.history.delete_title', 'Delete this prediction?')),
+        content: Text(_t('app.history.delete_body',
+            'The prediction record and its image are removed from your history. This cannot be undone.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(_t('common.cancel', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: TextButton.styleFrom(foregroundColor: DcColors.danger),
-            child: const Text('Delete'),
+            child: Text(_t('history.delete', 'Delete')),
           ),
         ],
       ),
@@ -162,6 +168,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     final auth = ref.watch(authProvider);
     final data = _data;
 
@@ -173,11 +180,12 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             const SizedBox(height: 40),
             EmptyState(
               icon: Icons.lock_outline_rounded,
-              title: 'Sign in to see your prediction history',
-              subtitle:
-                  'Predictions made while signed in are saved to your account across devices.',
+              title: t('app.history.signin_title',
+                  'Sign in to see your prediction history'),
+              subtitle: t('history.anon_sub',
+                  'Predictions made while signed in are saved to your account across devices.'),
               action: DcButton.primary(
-                label: 'Sign in',
+                label: t('auth.sign_in', 'Sign in'),
                 onPressed: () => context.go(Routes.login),
               ),
             ),
@@ -196,12 +204,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
               children: [
-                AppBadge(label: 'Your records', icon: Icons.inbox_outlined),
+                AppBadge(label: t('history.eyebrow', 'Your records'), icon: Icons.inbox_outlined),
                 const SizedBox(height: 10),
-                Text('Prediction history', style: DcType.h1()),
+                Text(t('history.title', 'Prediction history'), style: DcType.h1()),
                 const SizedBox(height: 6),
                 Text(
-                  'All predictions made while signed in as ${auth.user?.username ?? ''}.',
+                  t('app.history.authed_sub',
+                          'All predictions made while signed in as {u}.')
+                      .replaceAll('{u}', auth.user?.username ?? ''),
                   style: DcType.small(),
                 ),
                 const SizedBox(height: 14),
@@ -209,7 +219,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   children: [
                     Expanded(
                       child: DcButton.outlineDanger(
-                        label: _clearing ? 'Clearing…' : 'Clear all',
+                        label: _clearing
+                            ? t('app.history.clearing', 'Clearing…')
+                            : t('history.clear_all', 'Clear all'),
                         onPressed: (data?.records.isEmpty ?? true)
                             ? null
                             : _clearAll,
@@ -218,7 +230,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: DcButton.primary(
-                        label: 'New scan',
+                        label: t('history.new_scan', 'New scan'),
                         onPressed: () => context.go(Routes.scan),
                       ),
                     ),
@@ -231,8 +243,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                     children: [
                       DcTextField(
                         controller: _search,
-                        label: 'Search',
-                        hint: 'Image name, class, reference id…',
+                        label: t('history.search_label', 'Search'),
+                        hint: t('history.search_placeholder',
+                            'Image name, class, reference id…'),
                         onFieldSubmitted: (_) => _load(),
                       ),
                       const SizedBox(height: 12),
@@ -242,11 +255,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                             child: DropdownButtonFormField<String>(
                               value: _classFilter,
                               isExpanded: true,
-                              decoration: const InputDecoration(
-                                  labelText: 'Class'),
+                              decoration: InputDecoration(
+                                  labelText: t('history.class_label', 'Class')),
                               items: [
-                                const DropdownMenuItem(
-                                    value: '', child: Text('All classes')),
+                                DropdownMenuItem(
+                                    value: '',
+                                    child: Text(t('history.all_classes',
+                                        'All classes'))),
                                 for (final o
                                     in data?.classFilterOptions ?? const [])
                                   DropdownMenuItem(
@@ -265,11 +280,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: _dateField('From', _since, (v) => _since = v),
+                            child: _dateField(
+                                t('history.from', 'From'), _since, (v) => _since = v),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: _dateField('To', _until, (v) => _until = v),
+                            child: _dateField(
+                                t('history.to', 'To'), _until, (v) => _until = v),
                           ),
                         ],
                       ),
@@ -278,7 +295,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                         children: [
                           Expanded(
                             child: DcButton.primary(
-                              label: 'Filter',
+                              label: t('common.filter', 'Filter'),
                               icon: Icons.filter_list_rounded,
                               onPressed: _load,
                             ),
@@ -294,7 +311,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                               });
                               _load();
                             },
-                            child: const Text('Clear filters'),
+                            child: Text(t('history.clear_filters',
+                                'Clear filters')),
                           ),
                         ],
                       ),
@@ -304,8 +322,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 if (data != null) ...[
                   const SizedBox(height: 14),
                   Text(
-                    '${data.count} match${data.count == 1 ? '' : 'es'}'
-                    '${data.records.length < data.count ? ' (showing ${data.records.length})' : ''}',
+                    '${data.count} ${data.count == 1 ? t('history.match', 'match') : t('history.matches', 'matches')}'
+                    '${data.records.length < data.count ? ' ${t('app.history.showing', '(showing {n})').replaceAll('{n}', '${data.records.length}')}' : ''}',
                     style: DcType.xs(),
                   ),
                 ],
@@ -315,10 +333,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                     child: DcError(message: _error!, onRetry: _load),
                   ),
                 if (data != null && data.records.isEmpty)
-                  const EmptyState(
+                  EmptyState(
                     icon: Icons.inbox_outlined,
-                    title: 'No predictions yet',
-                    subtitle: 'Start a scan to build your history.',
+                    title: t('dash.no_predictions', 'No predictions yet'),
+                    subtitle: t('history.empty',
+                        'Start a scan to build your history.'),
                   )
                 else
                   for (final r in data?.records ?? const [])
@@ -344,7 +363,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       child: InputDecorator(
         decoration: InputDecoration(labelText: label),
         child: Text(
-          value.isEmpty ? 'Any' : Fmt.date(value),
+          value.isEmpty ? _t('app.history.any_date', 'Any') : Fmt.date(value),
           style: DcType.small(),
         ),
       ),
@@ -360,6 +379,7 @@ class _HistoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     final r = record;
     return Padding(
       padding: const EdgeInsets.only(top: 10),
@@ -404,7 +424,9 @@ class _HistoryRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    r.imageName.isEmpty ? 'Skin image' : r.imageName,
+                    r.imageName.isEmpty
+                        ? t('app.history.skin_image', 'Skin image')
+                        : r.imageName,
                     style: DcType.body(size: 14, weight: FontWeight.w600),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -425,7 +447,7 @@ class _HistoryRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${Fmt.dateTime(r.createdAt)} · ref ${r.referenceId}',
+                    '${Fmt.dateTime(r.createdAt)} · ${t('result.reference', 'ref')} ${r.referenceId}',
                     style: DcType.xs(size: 10.5),
                   ),
                 ],
@@ -438,7 +460,7 @@ class _HistoryRow extends StatelessWidget {
                 CategoryChip(category: r.category),
                 const SizedBox(height: 5),
                 Text(
-                  'conf ${Fmt.confidencePct(r.confidence)}',
+                  '${t('mi.confidence', 'conf')} ${Fmt.confidencePct(r.confidence)}',
                   style: DcType.xs(size: 10.5),
                 ),
                 IconButton(

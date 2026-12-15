@@ -83,38 +83,38 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
       drawer: AppDrawer(current: Routes.warningSigns),
       appBar: AppBar(
         leading: const DcBackLeading(),
-        title: const Text('Warning Signs Checker'),
+        title: Text(t('q.title', 'Warning Signs Checker')),
         actions: const [DcMenuButton()],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           AppBadge(
-            label: t('questionnaire.badge', 'Self-assessment'),
+            label: t('q.eyebrow', 'Self-assessment'),
             icon: Icons.assignment_outlined,
           ),
           const SizedBox(height: 12),
           Text(
-            t('questionnaire.title', 'Skin warning signs checker'),
+            t('q.title', 'Skin warning signs checker'),
             style: DcType.h1(),
           ),
           const SizedBox(height: 6),
           Text(
-            t('questionnaire.subtitle',
+            t('q.subtitle',
                 'ABCDE rule + ugly duckling sign. Answer with Yes / No / Unsure — the backend scores your answers.'),
             style: DcType.small(),
           ),
           const SizedBox(height: 14),
           MedicalDisclaimer(
-            text:
-                'This questionnaire cannot rule out skin cancer. It is a self-assessment aid only — consult a qualified dermatologist for any concerning lesion.',
+            text: t('q.disclaimer',
+                'This questionnaire cannot rule out skin cancer. It is a self-assessment aid only — consult a qualified dermatologist for any concerning lesion.'),
           ),
           const SizedBox(height: 16),
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('ABCDE rule', style: DcType.h4()),
+                Text(t('q.abcde_rule', 'ABCDE rule'), style: DcType.h4()),
                 const SizedBox(height: 12),
                 for (final (id, letter) in _questionIds)
                   _QuestionRow(
@@ -125,14 +125,15 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
                   ),
                 const SizedBox(height: 14),
                 Text(
-                  '$unanswered/10 answered',
+                  t('app.q.answered', '{n}/10 answered')
+                      .replaceAll('{n}', '$unanswered'),
                   style: DcType.xs(),
                 ),
                 const SizedBox(height: 10),
                 DcButton.primary(
                   label: _submitting
-                      ? 'Evaluating…'
-                      : t('questionnaire.evaluate', 'Evaluate my answers'),
+                      ? t('app.q.evaluating', 'Evaluating…')
+                      : t('q.evaluate', 'Evaluate my answers'),
                   expanded: true,
                   onPressed: _submitting ? null : _evaluate,
                 ),
@@ -149,7 +150,7 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Result', style: DcType.h4()),
+                  Text(t('q.result', 'Result'), style: DcType.h4()),
                   const SizedBox(height: 12),
                   Row(
                     children: [
@@ -172,7 +173,7 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
                           ),
                         ),
                         child: Text(
-                          'Concern: ${result.concernLevel.toUpperCase()}',
+                          '${t('q.concern', 'Concern')}: ${result.concernLevel.toUpperCase()}',
                           style: DcType.body(
                             size: 14,
                             weight: FontWeight.w800,
@@ -188,12 +189,15 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Scored ${result.totalScore} / ${result.maxScore} on ABCDE + ugly duckling questions.'
-                    '${result.redFlagsTriggered.isNotEmpty ? ' Red flags: ${result.redFlagsTriggered.join(", ")}.' : ''}',
+                    '${t('app.q.scored_line', 'Scored {score} / {max} on ABCDE + ugly duckling questions.')
+                        .replaceAll('{score}', '${result.totalScore}')
+                        .replaceAll('{max}', '${result.maxScore}')}'
+                    '${result.redFlagsTriggered.isNotEmpty ? t('app.q.red_flags', ' Red flags: {flags}.').replaceAll('{flags}', result.redFlagsTriggered.join(", ")) : ''}',
                     style: DcType.small(),
                   ),
                   const SizedBox(height: 12),
-                  Text('Recommendations', style: DcType.h5()),
+                  Text(t('q.recommendations', 'Recommendations'),
+                      style: DcType.h5()),
                   const SizedBox(height: 6),
                   for (final rec in result.recommendations)
                     Padding(
@@ -251,6 +255,7 @@ class _QuestionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
@@ -286,11 +291,13 @@ class _QuestionRow extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: _choice('Yes', 'yes', DcColors.danger)),
+              Expanded(child: _choice(t('q.yes', 'Yes'), 'yes', DcColors.danger)),
               const SizedBox(width: 8),
-              Expanded(child: _choice('No', 'no', DcColors.accent)),
+              Expanded(child: _choice(t('q.no', 'No'), 'no', DcColors.accent)),
               const SizedBox(width: 8),
-              Expanded(child: _choice('Unsure', 'unsure', DcColors.textMuted)),
+              Expanded(
+                  child: _choice(
+                      t('q.unsure', 'Unsure'), 'unsure', DcColors.textMuted)),
             ],
           ),
         ],
@@ -299,16 +306,26 @@ class _QuestionRow extends StatelessWidget {
   }
 
   String _questionText(String id) => switch (id) {
-        'asymmetry' => 'Is the lesion asymmetrical (one half unlike the other)?',
-        'border' => 'Is the border irregular, blurred, or notched?',
-        'colour' => 'Does the lesion have multiple or changing colours?',
-        'diameter' => 'Is it larger than 6 mm (bigger than a pencil eraser)?',
-        'evolving' => 'Has it changed in size, shape, or colour recently?',
-        'ugly_duckling' => 'Does it look different from your other moles (ugly duckling)?',
-        'bleeding' => 'Does it bleed or ooze without a known cause?',
-        'pain_itch' => 'Is it painful or itchy?',
-        'non_healing' => 'Has a sore on it failed to heal for weeks?',
-        'new_after_40' => 'Is it a new mole that appeared after age 40?',
+        'asymmetry' => t('q.question.asymmetry',
+            'Is the lesion asymmetrical (one half unlike the other)?'),
+        'border' => t('q.question.border',
+            'Is the border irregular, blurred, or notched?'),
+        'colour' => t('q.question.colour',
+            'Does the lesion have multiple or changing colours?'),
+        'diameter' => t('q.question.diameter',
+            'Is it larger than 6 mm (bigger than a pencil eraser)?'),
+        'evolving' => t('q.question.evolving',
+            'Has it changed in size, shape, or colour recently?'),
+        'ugly_duckling' => t('q.question.ugly_duckling',
+            'Does it look different from your other moles (ugly duckling)?'),
+        'bleeding' => t('q.question.bleeding',
+            'Does it bleed or ooze without a known cause?'),
+        'pain_itch' =>
+          t('q.question.pain_itch', 'Is it painful or itchy?'),
+        'non_healing' => t('q.question.non_healing',
+            'Has a sore on it failed to heal for weeks?'),
+        'new_after_40' => t('q.question.new_after_40',
+            'Is it a new mole that appeared after age 40?'),
         _ => id,
       };
 

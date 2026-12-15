@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/i18n/app_i18n.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../navigation/app_router.dart';
@@ -24,24 +25,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _controller = PageController();
   int _page = 0;
 
+  /// Slide image + i18n keys (translated at build time so the EN/বাংলা
+  /// toggle re-renders the walkthrough instantly).
   static const _slides = [
     (
       'assets/images/hiw_1.jpg',
-      'Upload a clear photo',
-      'Use the Smart Photo Guide checks — sharpness, brightness, exposure, '
-          'framing and skin plausibility — before any prediction runs.',
+      'app.onb1.title',
+      'app.onb1.body',
     ),
     (
       'assets/images/hiw_3.jpg',
-      'Get an experimental analysis',
-      'A fine-tuned ResNet50 model classifies your image into seven '
-          'HAM10000 classes with a confidence score and stability metrics.',
+      'app.onb2.title',
+      'app.onb2.body',
     ),
     (
       'assets/images/hiw_7.jpg',
-      'Track lesions over time',
-      'Save follow-up photos with dates and notes, compare images, and '
-          'download PDF summaries. Private to your account.',
+      'app.onb3.title',
+      'app.onb3.body',
     ),
   ];
 
@@ -59,6 +59,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -67,7 +68,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: _finish,
-                child: const Text('Skip'),
+                child: Text(t('app.skip', 'Skip')),
               ),
             ),
             Expanded(
@@ -76,7 +77,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 itemCount: _slides.length,
                 onPageChanged: (i) => setState(() => _page = i),
                 itemBuilder: (context, i) {
-                  final (image, title, body) = _slides[i];
+                  final (image, titleKey, bodyKey) = _slides[i];
                   return Padding(
                     padding: const EdgeInsets.all(24),
                     child: Column(
@@ -97,13 +98,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                         const SizedBox(height: 26),
                         Text(
-                          title,
+                          t(titleKey, ''),
                           style: DcType.h2(),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          body,
+                          t(bodyKey, ''),
                           style: DcType.lead(),
                           textAlign: TextAlign.center,
                         ),
@@ -135,7 +136,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 children: [
                   if (_page > 0)
                     DcButton.outline(
-                      label: 'Back',
+                      label: t('common.back', 'Back'),
                       onPressed: () => _controller.previousPage(
                         duration: const Duration(milliseconds: 250),
                         curve: Curves.easeOut,
@@ -143,7 +144,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                   const Spacer(),
                   DcButton.primary(
-                    label: _page == _slides.length - 1 ? 'Get started' : 'Next',
+                    label: _page == _slides.length - 1
+                        ? t('app.get_started', 'Get started')
+                        : t('app.next', 'Next'),
                     icon: _page == _slides.length - 1
                         ? Icons.center_focus_strong_outlined
                         : Icons.arrow_forward_rounded,

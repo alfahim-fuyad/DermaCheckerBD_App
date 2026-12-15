@@ -43,6 +43,9 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
   bool _guest = false;
   String? _error;
 
+  /// i18n helper usable from callbacks (reads the active language).
+  String _t(String k, String v) => T.of(context, k, v);
+
   @override
   void initState() {
     super.initState();
@@ -114,7 +117,11 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
       }
       if (mounted) {
         setState(() => _downloading = false);
-        context.openPdf(path, 'Prediction ${widget.referenceId}');
+        context.openPdf(
+          path,
+          _t('app.result.appbar_ref', 'Prediction {id}')
+              .replaceAll('{id}', widget.referenceId),
+        );
       }
     } on ApiException catch (e) {
       setState(() => _downloading = false);
@@ -137,18 +144,18 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete this prediction?'),
-        content: const Text(
-            'The saved image and record will be permanently removed from your history.'),
+        title: Text(_t('app.history.delete_title', 'Delete this prediction?')),
+        content: Text(_t('app.result.delete_body',
+            'The saved image and record will be permanently removed from your history.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(_t('common.cancel', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: TextButton.styleFrom(foregroundColor: DcColors.danger),
-            child: const Text('Delete'),
+            child: Text(_t('result.delete', 'Delete')),
           ),
         ],
       ),
@@ -174,6 +181,7 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     if (_loading) {
       return Scaffold(
         appBar: AppBar(),
@@ -190,7 +198,7 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(_error ?? 'Prediction not found.',
+                Text(_error ?? t('app.result.not_found', 'Prediction not found.'),
                     style: DcType.small(color: DcColors.danger),
                     textAlign: TextAlign.center),
                 if (isGuestExpired) ...[
@@ -217,7 +225,9 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
       backgroundColor: DcColors.reportCanvas,
       appBar: AppBar(
         backgroundColor: DcColors.reportCanvas,
-        title: Text('Prediction ${r.referenceId}',
+        title: Text(
+            t('app.result.appbar_ref', 'Prediction {id}')
+                .replaceAll('{id}', r.referenceId),
             style: DcType.h5(color: DcColors.reportInk)),
       ),
       body: SingleChildScrollView(
@@ -230,15 +240,16 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
                 _guest
                     ? T.of(context, 'guest.result_eyebrow',
                         'TEMPORARY ANALYSIS · GUEST MODE · NOT SAVED')
-                    : 'SAVED ANALYSIS · SINGLE IMAGE',
+                    : '${t('result.eyebrow', 'SAVED ANALYSIS')} · ${t('result.single_image', 'SINGLE IMAGE')}',
                 style: DcType.eyebrow(
                     color: _guest ? const Color(0xFFB45309) : DcColors.reportTeal,
                     size: 11)),
             const SizedBox(height: 6),
-            Text('Prediction result', style: DcType.h1(color: DcColors.reportInk)),
+            Text(t('result.title', 'Prediction result'),
+                style: DcType.h1(color: DcColors.reportInk)),
             const SizedBox(height: 4),
             Text(
-              'Reference ${r.referenceId} · ${Fmt.dateTime(r.createdAt)}',
+              '${t('result.reference', 'Reference')} ${r.referenceId} · ${Fmt.dateTime(r.createdAt)}',
               style: DcType.xs(color: DcColors.reportMuted),
             ),
             const SizedBox(height: 14),
@@ -305,7 +316,7 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
                         : (_guest
                             ? T.of(context, 'guest.pdf_temp',
                                 'Download PDF (temporary)')
-                            : 'Download PDF'),
+                            : t('result.download_pdf', 'Download PDF')),
                     icon: Icons.picture_as_pdf_outlined,
                     onPressed: _downloading ? null : _downloadPdf,
                   ),
@@ -317,7 +328,9 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
                   Expanded(
                     child: DcButton(
                       variant: 'outlineDanger',
-                      label: _deleting ? 'Deleting…' : 'Delete',
+                      label: _deleting
+                          ? t('app.result.deleting', 'Deleting…')
+                          : t('result.delete', 'Delete'),
                       icon: Icons.delete_outline_rounded,
                       onPressed: _deleting ? null : _delete,
                     ),
@@ -329,7 +342,7 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
 
             // Hero grid: image card + summary card.
             _ReportCard(
-              heading: 'Analysis image',
+              heading: t('app.result.analysis_image', 'Analysis image'),
               chip: _qualityChip(r),
               child: Column(
                 children: [
@@ -344,7 +357,7 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
                     child: _recordImage(r),
                   ),
                   const SizedBox(height: 8),
-                  Text('Private analysis image',
+                  Text(t('result.private_image', 'Private analysis image'),
                       style: DcType.xs(color: DcColors.reportMuted)),
                 ],
               ),
@@ -399,16 +412,19 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Important limitations',
+                  Text(t('result.important_limitations',
+                          'Important limitations'),
                       style: DcType.h5(color: const Color(0xFF7F302D))),
                   const SizedBox(height: 6),
                   Text(
-                    'This experimental research prototype is not a medical diagnostic tool. The model can be wrong even when confidence and stability are high.',
+                    t('result.limitations_p1',
+                        'This experimental research prototype is not a medical diagnostic tool. The model can be wrong even when confidence and stability are high.'),
                     style: DcType.small(color: const Color(0xFF76413E)),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Consult a qualified dermatologist for assessment. If a lesion is changing, bleeding, growing, or painful, do not delay professional care based on this result.',
+                    t('result.limitations_p2',
+                        'Consult a qualified dermatologist for assessment. If a lesion is changing, bleeding, growing, or painful, do not delay professional care based on this result.'),
                     style: DcType.small(color: const Color(0xFF76413E)),
                   ),
                 ],
@@ -417,10 +433,11 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
             const SizedBox(height: 18),
 
             // Bottom actions.
-            Text('Next steps', style: DcType.h5(color: DcColors.reportInk)),
+            Text(t('result.next_steps_aria', 'Next steps'),
+                style: DcType.h5(color: DcColors.reportInk)),
             const SizedBox(height: 10),
             DcButton.primary(
-              label: 'Analyze another image',
+              label: t('result.analyze_another', 'Analyze another image'),
               icon: Icons.center_focus_strong_outlined,
               expanded: true,
               onPressed: () => context.go(Routes.scan),
@@ -430,7 +447,7 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
               children: [
                 Expanded(
                   child: DcButton.outline(
-                    label: 'Disease details',
+                    label: t('result.disease_details', 'Disease details'),
                     icon: Icons.menu_book_outlined,
                     onPressed: () =>
                         context.push('/library/${r.predictedClass}'),
@@ -439,7 +456,7 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
                 const SizedBox(width: 10),
                 Expanded(
                   child: DcButton.outline(
-                    label: 'Reliability',
+                    label: t('result.reliability_check', 'Reliability'),
                     icon: Icons.show_chart,
                     onPressed: () => context.push(Routes.reliability),
                   ),
@@ -448,7 +465,7 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
             ),
             const SizedBox(height: 10),
             DcButton.outline(
-              label: 'Compare images',
+              label: t('result.compare_images', 'Compare images'),
               icon: Icons.layers_outlined,
               expanded: true,
               onPressed: () => context.push(Routes.multiImage),
@@ -493,8 +510,10 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
     final q = r.qualityReport;
     return _ReportChip(
       label: q.suitable
-          ? 'QUALITY ${q.overallScore.round()} · SUITABLE'
-          : 'QUALITY ${q.overallScore.round()} · CHECK',
+          ? _t('app.result.chip_quality_suitable', 'QUALITY {n} · SUITABLE')
+              .replaceAll('{n}', '${q.overallScore.round()}')
+          : _t('app.result.chip_quality_check', 'QUALITY {n} · CHECK')
+              .replaceAll('{n}', '${q.overallScore.round()}'),
       color: q.suitable ? DcColors.reportChipPass : DcColors.reportChipCaution,
       bg: q.suitable ? DcColors.reportChipPassBg : DcColors.reportWarningSoft,
     );
@@ -582,13 +601,14 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     final r = record;
     final isLowConfidence = r.confidence < 0.5;
     final isMalignant = r.category == 'malignant' || r.category == 'pre malignant';
     final probs = kOrderedProbabilities(r);
 
     return _ReportCard(
-      heading: 'Prediction',
+      heading: t('app.result.prediction_heading', 'Prediction'),
       chip: CategoryChip(category: r.category),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -621,7 +641,7 @@ class _SummaryCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 3),
                 child: Text(
-                  'MODEL CONFIDENCE',
+                  t('result.model_confidence', 'MODEL CONFIDENCE'),
                   style: DcType.xs(
                     color: DcColors.reportMuted,
                     weight: FontWeight.w800,
@@ -642,7 +662,8 @@ class _SummaryCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(4),
             ),
             child: Text(
-              'Confidence is the model\u2019s softmax probability — a stability signal, not a correctness score.',
+              t('result.confidence_note',
+                  'Confidence is the model\u2019s softmax probability — a stability signal, not a correctness score.'),
               style: DcType.xs(color: const Color(0xFF536D78), size: 11.5),
             ),
           ),
@@ -650,9 +671,10 @@ class _SummaryCard extends StatelessWidget {
             const SizedBox(height: 10),
             MedicalDisclaimer(
               variant: MedicalDisclaimerVariant.confidence,
-              boldPrefix: 'Low confidence:',
-              text:
-                  'this prediction is uncertain. Consider a clearer photo or professional review.',
+              boldPrefix:
+                  t('result.low_confidence_title', 'Low confidence:'),
+              text: t('result.low_confidence_recommendation',
+                  'this prediction is uncertain. Consider a clearer photo or professional review.'),
             ),
           ],
           if (isMalignant) ...[
@@ -666,14 +688,15 @@ class _SummaryCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(9),
               ),
               child: Text(
-                'Professional review recommended — this class is in the malignant / pre-malignant group.',
+                t('app.result.malignant_review',
+                    'Professional review recommended — this class is in the malignant / pre-malignant group.'),
                 style: DcType.small(color: const Color(0xFF7F302D),
                     weight: FontWeight.w600),
               ),
             ),
           ],
           const SizedBox(height: 14),
-          Text('Seven-class probabilities',
+          Text(t('result.seven_class_probs', 'Seven-class probabilities'),
               style: DcType.body(size: 14, weight: FontWeight.w700,
                   color: DcColors.reportInk)),
           const SizedBox(height: 6),
@@ -732,7 +755,7 @@ class _SummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'backend: ${record.backend}',
+            '${t('result.inference_backend', 'backend')}: ${record.backend}',
             style: DcType.xs(color: const Color(0xFF829198), size: 11),
           ),
         ],
@@ -748,18 +771,22 @@ class _QualityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     final q = record.qualityReport;
     if (q.isEmpty) {
       return _ReportCard(
-        heading: 'Image quality',
-        child: Text('No quality report was produced for this image.',
+        heading: t('result.image_quality', 'Image quality'),
+        child: Text(t('app.result.no_quality',
+            'No quality report was produced for this image.'),
             style: DcType.xs(color: DcColors.reportMuted)),
       );
     }
     return _ReportCard(
-      heading: 'Image quality',
+      heading: t('result.image_quality', 'Image quality'),
       chip: _ReportChip(
-        label: q.suitable ? 'SUITABLE' : 'CAUTION',
+        label: q.suitable
+            ? t('pg.suitable', 'SUITABLE')
+            : t('pg.not_suitable', 'CAUTION'),
         color: q.suitable ? DcColors.reportChipPass : DcColors.reportChipCaution,
         bg: q.suitable ? DcColors.reportChipPassBg : DcColors.reportWarningSoft,
       ),
@@ -773,8 +800,10 @@ class _QualityCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   q.suitable
-                      ? 'The image passed the quality checks.'
-                      : 'Some checks failed — see the suggestions below.',
+                      ? t('result.quality_passed_status',
+                          'The image passed the quality checks.')
+                      : t('result.quality_attention_status',
+                          'Some checks failed — see the suggestions below.'),
                   style: DcType.small(color: DcColors.reportInkSoft),
                 ),
               ),
@@ -813,7 +842,8 @@ class _QualityCard extends StatelessWidget {
             ),
           const SizedBox(height: 6),
           Text(
-            'This score is a heuristic, not a medical suitability certificate.',
+            t('result.quality_footnote',
+                'This score is a heuristic, not a medical suitability certificate.'),
             style: DcType.xs(color: DcColors.reportMuted, size: 10.5),
           ),
         ],
@@ -829,18 +859,22 @@ class _ReliabilityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     final rel = record.reliabilityReport;
     if (rel.isEmpty) {
       return _ReportCard(
-        heading: 'Prediction stability',
-        child: Text('No stability report was produced for this image.',
+        heading: t('result.prediction_stability', 'Prediction stability'),
+        child: Text(t('app.result.no_stability',
+            'No stability report was produced for this image.'),
             style: DcType.xs(color: DcColors.reportMuted)),
       );
     }
     return _ReportCard(
-      heading: 'Prediction stability',
+      heading: t('result.prediction_stability', 'Prediction stability'),
       chip: _ReportChip(
-        label: rel.stable ? 'STABLE' : 'UNSTABLE',
+        label: rel.stable
+            ? t('result.stable', 'STABLE')
+            : t('result.unstable', 'UNSTABLE'),
         color: rel.stable ? DcColors.reportChipPass : DcColors.reportChipCaution,
         bg: rel.stable ? DcColors.reportChipPassBg : DcColors.reportWarningSoft,
       ),
@@ -867,19 +901,19 @@ class _ReliabilityCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _StatTile(
-                    label: 'Original confidence',
+                    label: t('result.original_confidence', 'Original confidence'),
                     value: Fmt.confidencePct(rel.original.confidence)),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: _StatTile(
-                    label: 'Variants tested',
+                    label: t('result.variants_tested', 'Variants tested'),
                     value: '${rel.variants.length}'),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: _StatTile(
-                    label: 'Class changes',
+                    label: t('result.class_changes', 'Class changes'),
                     value: '${rel.flippedClasses.length}'),
               ),
             ],
@@ -887,7 +921,8 @@ class _ReliabilityCard extends StatelessWidget {
           const SizedBox(height: 10),
           if (rel.flippedClasses.isEmpty)
             Text(
-              'The top class stayed consistent across all mild transforms.',
+              t('result.consistent_note',
+                  'The top class stayed consistent across all mild transforms.'),
               style: DcType.xs(color: DcColors.reportMuted, size: 11),
             )
           else
@@ -901,7 +936,8 @@ class _ReliabilityCard extends StatelessWidget {
               ),
           const SizedBox(height: 6),
           Text(
-            'Agreement describes model stability, not accuracy or medical correctness.',
+            t('result.stability_footnote',
+                'Agreement describes model stability, not accuracy or medical correctness.'),
             style: DcType.xs(color: DcColors.reportMuted, size: 10.5),
           ),
         ],

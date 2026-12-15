@@ -11,6 +11,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/i18n/app_i18n.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -36,6 +37,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   bool _loading = true;
   String? _error;
 
+  /// i18n helper usable from callbacks (reads the active language).
+  String _t(String k, String v) => T.of(context, k, v);
+
   @override
   void initState() {
     super.initState();
@@ -55,7 +59,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     if (!auth.isAuthed) {
       setState(() {
         _loading = false;
-        _error = 'Sign in to see your dashboard.';
+        _error = _t('app.dash.signin_error', 'Sign in to see your dashboard.');
       });
       return;
     }
@@ -80,9 +84,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       // stuck on the spinner.
       if (!mounted) return;
       setState(() {
-        _error =
-            'Could not reach the DermaCheckerBD server. Check your '
-            'connection and try again.';
+        _error = _t('app.dash.network_error',
+            'Could not reach the DermaCheckerBD server. Check your connection and try again.');
         _loading = false;
       });
     }
@@ -101,8 +104,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildBody(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     if (_loading) {
-      return const DcLoading(label: 'Loading your dashboard…');
+      return DcLoading(label: t('common.loading', 'Loading your dashboard…'));
     }
     final data = _data;
     if (_error != null || data == null) {
@@ -111,7 +115,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       if (!ref.watch(authProvider).isAuthed) {
         return _signInPrompt(context);
       }
-      return DcError(message: _error ?? 'Dashboard unavailable.', onRetry: () => _load());
+      return DcError(
+          message: _error ?? t('app.dash.unavailable', 'Dashboard unavailable.'),
+          onRetry: () => _load());
     }
 
     final stats = data.stats;
@@ -140,7 +146,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       child: _StatCard(
                         icon: Icons.center_focus_strong_outlined,
                         value: '${stats.totalPredictions}',
-                        label: 'Total predictions',
+                        label: t('dash.total_predictions', 'Total predictions'),
                         color: DcColors.primary,
                       ),
                     ),
@@ -149,7 +155,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       child: _StatCard(
                         icon: Icons.timeline_outlined,
                         value: '$last7',
-                        label: 'Last 7 days',
+                        label: t('dash.last_7_days', 'Last 7 days'),
                         color: DcColors.secondary,
                       ),
                     ),
@@ -162,7 +168,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       child: _StatCard(
                         icon: Icons.calendar_month_outlined,
                         value: '${stats.trackedLesions}',
-                        label: 'Tracked lesions',
+                        label: t('dash.tracked_lesions', 'Tracked lesions'),
                         color: DcColors.accent,
                       ),
                     ),
@@ -171,7 +177,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       child: _StatCard(
                         icon: Icons.picture_as_pdf_outlined,
                         value: '${stats.reportsAvailable}',
-                        label: 'Reports available',
+                        label: t('dash.reports_available', 'Reports available'),
                         color: DcColors.warning,
                       ),
                     ),
@@ -183,11 +189,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   AppCard(
                     child: EmptyState(
                       icon: Icons.center_focus_strong_outlined,
-                      title: 'No skin analyses yet.',
-                      subtitle:
-                          'Run your first check to see your statistics, charts and reports here.',
+                      title: t('dash.no_predictions', 'No skin analyses yet.'),
+                      subtitle: t('dash.no_predictions_sub',
+                          'Run your first check to see your statistics, charts and reports here.'),
                       action: DcButton.primary(
-                        label: 'Start your first scan',
+                        label: t('dash.first_scan', 'Start your first scan'),
                         icon: Icons.center_focus_strong_outlined,
                         onPressed: () => context.go(Routes.scan),
                       ),
@@ -198,7 +204,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('7-day prediction activity', style: DcType.h5()),
+                        Text(t('dash.activity_7day', '7-day prediction activity'),
+                            style: DcType.h5()),
                         const SizedBox(height: 14),
                         SizedBox(
                           height: 200,
@@ -212,7 +219,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Predictions by class', style: DcType.h5()),
+                        Text(t('dash.by_class', 'Predictions by class'),
+                            style: DcType.h5()),
                         const SizedBox(height: 12),
                         SizedBox(
                           height: 200,
@@ -257,7 +265,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Quick actions', style: DcType.h5()),
+                      Text(t('dash.quick_actions', 'Quick actions'),
+                          style: DcType.h5()),
                       const SizedBox(height: 12),
                       _quickActionGrid(context),
                     ],
@@ -272,20 +281,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     children: [
                       Row(
                         children: [
-                          Expanded(child: Text('Recent activity', style: DcType.h5())),
+                          Expanded(
+                              child: Text(t('dash.recent_activity', 'Recent activity'),
+                                  style: DcType.h5())),
                           TextButton(
                             onPressed: () => context.go(Routes.history),
-                            child: const Text('Prediction history'),
+                            child: Text(t('history.title', 'Prediction history')),
                           ),
                         ],
                       ),
                       if (data.recentPredictions.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 20),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 20),
                           child: EmptyState(
                             icon: Icons.inbox_outlined,
-                            title: 'No activity yet',
-                            subtitle: 'Your predictions will appear here.',
+                            title: t('dash.no_activity', 'No activity yet'),
+                            subtitle: t('dash.no_activity_sub',
+                                'Your predictions will appear here.'),
                           ),
                         )
                       else
@@ -303,7 +315,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                     children: [
                                       Text(
                                         p.imageName.isEmpty
-                                            ? 'Skin image'
+                                            ? t('app.history.skin_image', 'Skin image')
                                             : p.imageName,
                                         style: DcType.body(
                                             size: 13.5,
@@ -371,7 +383,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'WELCOME BACK',
+                  _t('dash.welcome', 'WELCOME BACK'),
                   style: DcType.xs(
                     color: Colors.white.withValues(alpha: 0.75),
                     weight: FontWeight.w700,
@@ -388,8 +400,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 const SizedBox(height: 4),
                 Text(
                   isEmpty
-                      ? 'Your skin analysis workspace. Run your first scan to get started.'
-                      : '$last7 analyses in the last 7 days — all data from your account.',
+                      ? _t('dash.subtitle',
+                          'Your skin analysis workspace. Run your first scan to get started.')
+                      : _t('app.dash.activity_summary',
+                              '{n} analyses in the last 7 days — all data from your account.')
+                          .replaceAll('{n}', '$last7'),
                   style: DcType.xs(
                       size: 11.5,
                       color: Colors.white.withValues(alpha: 0.85)),
@@ -403,6 +418,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _signInPrompt(BuildContext context) {
+    String t(String k, String v) => T.of(context, k, v);
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -428,19 +444,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ),
               const SizedBox(height: 14),
               Text(
-                'Sign in required',
+                t('app.dash.signin_title', 'Sign in required'),
                 style: DcType.h4(color: Colors.white),
               ),
               const SizedBox(height: 6),
               Text(
-                'Your dashboard shows your real prediction history, charts and reports. Sign in to view it.',
+                t('app.dash.signin_body',
+                    'Your dashboard shows your real prediction history, charts and reports. Sign in to view it.'),
                 textAlign: TextAlign.center,
                 style: DcType.small(
                     size: 13, color: Colors.white.withValues(alpha: 0.9)),
               ),
               const SizedBox(height: 16),
               DcButton.primary(
-                label: 'Sign in',
+                label: t('auth.sign_in', 'Sign in'),
                 icon: Icons.login_rounded,
                 onPressed: () => context.go(Routes.login),
               ),
@@ -454,14 +471,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   // ------------------------------------------------------ quick actions
 
   Widget _quickActionGrid(BuildContext context) {
-    const actions = [
-      ('Start a new scan', Icons.center_focus_strong_outlined, Routes.scan, true),
-      ('AI Skin Assistant', Icons.smart_toy_outlined, Routes.assistant, false),
-      ('Doctor Finder', Icons.location_on_outlined, Routes.doctors, false),
-      ('Skin Health Tracker', Icons.calendar_month_outlined, Routes.tracker, false),
-      ('Photo Guide', Icons.image_outlined, Routes.photoGuide, false),
-      ('Reliability', Icons.show_chart, Routes.reliability, false),
-      ('Library', Icons.menu_book_outlined, Routes.library, false),
+    String t(String k, String v) => T.of(context, k, v);
+    final actions = [
+      (t('dash.new_scan', 'Start a new scan'), Icons.center_focus_strong_outlined, Routes.scan, true),
+      (t('home.feature.chatbot.title', 'AI Skin Assistant'), Icons.smart_toy_outlined, Routes.assistant, false),
+      (t('feature.find_doctors', 'Doctor Finder'), Icons.location_on_outlined, Routes.doctors, false),
+      (t('feature.tracker', 'Skin Health Tracker'), Icons.calendar_month_outlined, Routes.tracker, false),
+      (t('feature.photo_guide', 'Photo Guide'), Icons.image_outlined, Routes.photoGuide, false),
+      (t('feature.reliability', 'Reliability'), Icons.show_chart, Routes.reliability, false),
+      (t('feature.library', 'Library'), Icons.menu_book_outlined, Routes.library, false),
     ];
     Widget tile(int i) {
       final a = actions[i];
@@ -505,11 +523,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   // ------------------------------------------------------------ charts
 
   Widget _dailyBar(DashboardData data) {
+    String t(String k, String v) => T.of(context, k, v);
     final counts = data.dailyCounts;
     if (counts.isEmpty) {
-      return const Center(
-          child: Text('No activity in the last 7 days.',
-              style: TextStyle(color: DcColors.textMuted)));
+      return Center(
+          child: Text(t('dash.no_activity', 'No activity in the last 7 days.'),
+              style: const TextStyle(color: DcColors.textMuted)));
     }
     return BarChart(
       BarChartData(
@@ -576,12 +595,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _classPie(DashboardData data) {
+    String t(String k, String v) => T.of(context, k, v);
     final nonZero =
         data.classDistribution.where((c) => c.count > 0).toList();
     if (nonZero.isEmpty) {
-      return const Center(
-          child: Text('No predictions yet.',
-              style: TextStyle(color: DcColors.textMuted)));
+      return Center(
+          child: Text(t('dash.no_predictions', 'No predictions yet.'),
+              style: const TextStyle(color: DcColors.textMuted)));
     }
     return PieChart(
       PieChartData(
