@@ -250,6 +250,7 @@ class WebFlowService {
     return data;
   }
 
+<<<<<<< HEAD
   // --------------------------------------------------------------- markers
 
   /// The pages render this marker (with the server message) when the upload
@@ -257,6 +258,62 @@ class WebFlowService {
   @visibleForTesting
   static bool isRejected(String html) =>
       html.contains('data-i18n="upload.rejected"');
+=======
+  /// Warning-signs questionnaire through the site's own /warning-signs/
+  /// page — the same scoring the /api/questionnaire/ endpoint would return.
+  /// Unanswered questions are simply omitted (radios send nothing), exactly
+  /// like the browser form, so partial answers (e.g. only ABCD) evaluate.
+  Future<Map<String, dynamic>> questionnaireEvaluateRaw(
+      {required Map<String, String> answers,
+      String language = 'en'}) async {
+    final (csrf, _) = await _getForm('/warning-signs/');
+    final resp = await _send(
+      () => _flow().post(
+            '/warning-signs/',
+            data: {'csrfmiddlewaretoken': csrf, ...answers},
+            options: Options(
+              headers: {
+                'Referer': '$_base/warning-signs/',
+                'Accept-Language': language == 'bn' ? 'bn' : 'en',
+              },
+              contentType: 'application/x-www-form-urlencoded',
+            ),
+          ),
+    );
+    final status = resp.statusCode ?? 0;
+    if (status < 200 || status >= 400) {
+      throw ApiException(
+        statusCode: status <= 0 ? 502 : status,
+        message:
+            'The evaluation could not be started right now. Please try again.',
+      );
+    }
+    final map = parseQuestionnaireResult(
+      resp.data?.toString() ?? '',
+      answers,
+    );
+    if (map == null) {
+      throw ApiException(
+        statusCode: 502,
+        message:
+            'The evaluation finished but its result could not be read. Please try again.',
+      );
+    }
+    return map;
+  }
+
+  // --------------------------------------------------------------- markers
+
+  /// The pages render this marker (with the server message) when the upload
+  /// is rejected by the skin gate / validation. The predict + reliability
+  /// pages use `upload.rejected`; the multi page uses
+  /// `common.upload_rejected` — both carry the server message under
+  /// `data-i18n-server`.
+  @visibleForTesting
+  static bool isRejected(String html) =>
+      html.contains('data-i18n="upload.rejected"') ||
+      html.contains('data-i18n="common.upload_rejected"');
+>>>>>>> 89412ed (update version 1.2)
 
   /// The server's own message under the rejection marker (null when absent).
   @visibleForTesting
@@ -758,6 +815,105 @@ class WebFlowService {
     };
   }
 
+<<<<<<< HEAD
+=======
+  // ------------------------------------------------- questionnaire parsing
+
+  /// Red-flag question ids of the backend questionnaire (the 'RF' group).
+  static const _redFlagIds = [
+    'bleeding',
+    'pain_itch',
+    'non_healing',
+    'new_after_40',
+  ];
+
+  /// Parses the /warning-signs/ result block into the
+  /// QuestionnaireResult JSON shape. Returns null when the page carries no
+  /// result (form only). [answers] supplies the red-flag ids that were
+  /// answered "yes" — the web page reports only the count.
+  @visibleForTesting
+  static Map<String, dynamic>? parseQuestionnaireResult(
+      String html, Map<String, String> answers) {
+    if (!html.contains('data-i18n="q.result"')) return null;
+
+    // Concern level — semantic risk key with the badge colour as fallback.
+    var level = '';
+    final risk = RegExp(r'data-i18n="risk\.([a-z_]+)"').firstMatch(html);
+    if (risk != null) {
+      final key = risk.group(1)!.toLowerCase();
+      if (key.contains('high') || key.contains('urgent')) {
+        level = 'high';
+      } else if (key.contains('moderate') || key.contains('elevated')) {
+        level = 'moderate';
+      } else if (key.contains('low') || key.contains('minimal')) {
+        level = 'low';
+      }
+    }
+    if (level.isEmpty) {
+      final badge = RegExp(r'bg-(danger|warning|success)').firstMatch(html);
+      level = switch (badge?.group(1)) {
+        'danger' => 'high',
+        'warning' => 'moderate',
+        _ => 'low',
+      };
+    }
+
+    // Scored line: "Scored 4 / 14 on ABCDE …".
+    final score = RegExp(
+            r'data-i18n="q\.scored">[^<]*</span>\s*([\d.]+)\s*/\s*([\d.]+)')
+        .firstMatch(html);
+    final totalScore = double.tryParse(score?.group(1) ?? '') ?? 0;
+    final maxScore = double.tryParse(score?.group(2) ?? '') ?? 0;
+
+    // Red-flag count ("· 2 red flag(s) triggered") — the web page reports
+    // only the count, so the ids are derived from the red-flag questions
+    // answered "yes" (the documented RF group).
+    final yesRedFlags = _redFlagIds
+        .where((id) => answers[id]?.toLowerCase() == 'yes')
+        .toList();
+    final flagsShown =
+        int.tryParse(RegExp(r'(\d+)\s*<span data-i18n="q\.red_flag_triggered"')
+                .firstMatch(html)
+                ?.group(1) ??
+            '') ??
+        0;
+    final redFlags = yesRedFlags.isNotEmpty
+        ? yesRedFlags
+        : List.filled(flagsShown, 'red flag');
+
+    // Recommendations list.
+    final recs = <String>[];
+    final recStart = html.indexOf('data-i18n="q.recommendations"');
+    if (recStart >= 0) {
+      final ulStart = html.indexOf('<ul', recStart);
+      final ulEnd = html.indexOf('</ul>', recStart);
+      if (ulStart >= 0 && ulEnd > ulStart) {
+        for (final m in RegExp(r'<li[^>]*>(.*?)</li>', dotAll: true)
+            .allMatches(html.substring(ulStart, ulEnd))) {
+          final item = _unescape(_text(m.group(1) ?? '')).trim();
+          if (item.isNotEmpty) recs.add(item);
+        }
+      }
+    }
+
+    return {
+      'concern_level': level,
+      'total_score': totalScore.round(),
+      'max_score': maxScore.round(),
+      'red_flags_triggered': redFlags,
+      'recommendations': recs,
+      'answered_yes': [
+        for (final e in answers.entries)
+          if (e.value.toLowerCase() == 'yes') e.key,
+      ],
+      'answered_no': [
+        for (final e in answers.entries)
+          if (e.value.toLowerCase() == 'no') e.key,
+      ],
+    };
+  }
+
+>>>>>>> 89412ed (update version 1.2)
   // ------------------------------------------------------------- utilities
 
   /// Strip tags → single-space text (attributes survive as text).

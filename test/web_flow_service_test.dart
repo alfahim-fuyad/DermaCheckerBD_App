@@ -143,11 +143,93 @@ void main() {
       );
     });
 
+<<<<<<< HEAD
+=======
+    test('multi page rejection marker (common.upload_rejected) is detected',
+        () {
+      final html = _fixture('multi_rejected.html');
+      expect(WebFlowService.isRejected(html), isTrue,
+          reason: 'the /multi/ page uses common.upload_rejected, not '
+              'upload.rejected');
+      expect(
+        WebFlowService.serverMessage(html),
+        'test_lesion.jpg: this image was classified as non-skin.',
+      );
+    });
+
+>>>>>>> 89412ed (update version 1.2)
     test('successful pages are not flagged as rejections', () {
       expect(WebFlowService.isRejected(_fixture('guest_result.html')), isFalse);
       expect(WebFlowService.isRejected(_fixture('multi_result.html')), isFalse);
     });
   });
+<<<<<<< HEAD
+=======
+
+  group('warning-signs questionnaire result', () {
+    test('parses the full-answer result (moderate, 4/14)', () {
+      final html = _fixture('warning_signs_result.html');
+      final answers = {
+        'asymmetry': 'yes',
+        'border': 'no',
+        'colour': 'yes',
+        'diameter': 'no',
+        'evolving': 'unsure',
+        'ugly_duckling': 'no',
+        'bleeding': 'no',
+        'pain_itch': 'no',
+        'non_healing': 'no',
+        'new_after_40': 'no',
+      };
+      final r = WebFlowService.parseQuestionnaireResult(html, answers)!;
+
+      expect(r['concern_level'], 'moderate');
+      expect(r['total_score'], 4);
+      expect(r['max_score'], 14);
+      expect(r['red_flags_triggered'], isEmpty);
+      final recs = (r['recommendations'] as List).cast<String>();
+      expect(recs, isNotEmpty, reason: 'recommendations list is parsed');
+      expect(recs.first, contains('dermatologist'));
+      expect((r['answered_yes'] as List), ['asymmetry', 'colour']);
+    });
+
+    test('parses the red-flag result (high, flags derived from answers)',
+        () {
+      final html = _fixture('warning_signs_flags.html');
+      final answers = {
+        'asymmetry': 'yes',
+        'bleeding': 'yes',
+        'non_healing': 'yes',
+      };
+      final r = WebFlowService.parseQuestionnaireResult(html, answers)!;
+
+      expect(r['concern_level'], 'high');
+      expect(r['red_flags_triggered'], containsAll(['bleeding', 'non_healing']),
+          reason: 'RF questions answered yes are the triggered flags');
+    });
+
+    test('partial answers (only ABCD) still evaluate', () {
+      final html = _fixture('warning_signs_result.html');
+      final answers = {
+        'asymmetry': 'yes',
+        'border': 'no',
+        'colour': 'yes',
+        'diameter': 'no',
+      };
+      final r = WebFlowService.parseQuestionnaireResult(html, answers)!;
+      expect(r['concern_level'], 'moderate');
+      expect(r['total_score'], 4);
+    });
+
+    test('returns null for a page without a result (form only)', () {
+      expect(
+        WebFlowService.parseQuestionnaireResult(
+            _fixture('multi_rejected.html'), {}),
+        isNull,
+      );
+    });
+  });
+>>>>>>> 89412ed (update version 1.2)
 }
 
 /// The 7 HAM10000 class codes (order of the probability list on the report).

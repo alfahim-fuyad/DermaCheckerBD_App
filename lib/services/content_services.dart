@@ -3,7 +3,9 @@
 library;
 
 import '../core/network/api_client.dart';
+import '../core/network/api_exception.dart';
 import '../models/app_models.dart';
+import 'web_flow_service.dart';
 
 class EducationService {
   EducationService(this._client);
@@ -79,6 +81,8 @@ class QuestionnaireService {
 
   final ApiClient _client;
 
+  final WebFlowService _web = WebFlowService();
+
   /// POST /api/questionnaire/ — the ABCDE + ugly-duckling self-assessment.
   /// Body: any subset of the 10 question ids with "yes"|"no"|"unsure".
   Future<({List<QuestionnaireQuestion> questions, QuestionnaireResult result})>
@@ -86,19 +90,38 @@ class QuestionnaireService {
     required Map<String, String> answers,
     String language = 'en',
   }) async {
-    final data = await _client.post(
-      '/api/questionnaire/',
-      data: answers,
-      headers: {
-        'Accept-Language': language == 'bn' ? 'bn' : 'en',
-      },
-    );
-    final map = data as Map;
-    return (
-      questions: (map['questions'] as List? ?? const [])
-          .map(QuestionnaireQuestion.fromJson)
-          .toList(growable: false),
-      result: QuestionnaireResult.fromJson(map['result']),
-    );
+    try {
+      final data = await _client.post(
+        '/api/questionnaire/',
+        data: answers,
+        headers: {
+          'Accept-Language': language == 'bn' ? 'bn' : 'en',
+        },
+      );
+      final map = data as Map;
+      return (
+        questions: (map['questions'] as List? ?? const [])
+            .map(QuestionnaireQuestion.fromJson)
+            .toList(growable: false),
+        result: QuestionnaireResult.fromJson(map['result']),
+      );
+    } on ApiException catch (e) {
+      if (e.isServerError || e.isNotFound) {
+        // The JSON endpoint currently answers 500 server-side (verified
+        // live — every payload shape crashes it). The website's own
+        // /warning-signs/ form runs the SAME scoring, so drive that and
+        // parse its result block. The screen supplies its own question
+        // texts, so `questions` staying empty is invisible.
+        final map = await _web.questionnaireEvaluateRaw(
+          answers: answers,
+          language: language,
+        );
+        return (
+          questions: const <QuestionnaireQuestion>[],
+          result: QuestionnaireResult.fromJson(map),
+        );
+      }
+      rethrow;
+    }
   }
 }

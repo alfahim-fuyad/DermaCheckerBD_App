@@ -1,0 +1,268 @@
+<main id="main" class="app-main">
+    
+<section class="section">
+  <div class="container-xl" style="max-width: 56rem;">
+    <span class="app-badge mb-3"><i data-lucide="alert-triangle" style="width:14px;height:14px;"></i> <span data-i18n="q.eyebrow">Self-assessment</span></span>
+    <h1 class="mb-2" data-i18n="q.title">Skin warning signs checker</h1>
+    <p class="text-muted mb-4" data-i18n="q.subtitle">
+      Answer honestly about the lesion you are concerned about. The
+      questionnaire uses the dermatology-standard ABCDE rule plus ugly
+      duckling sign and red-flag symptoms. It is an educational aid — not
+      a diagnosis.
+    </p>
+
+    <div class="medical-disclaimer mb-4" data-i18n="q.disclaimer">
+      <strong>Important:</strong> this checker cannot rule out skin cancer.
+      Answering "no" to every question does <em>not</em> guarantee a lesion
+      is benign. If you are worried — for any reason — consult a
+      dermatologist.
+    </div>
+
+    <form method="post">
+      <input type="hidden" name="csrfmiddlewaretoken" value="tpXKpXkMazIGS6Bau8Aq0FaRvw2D8cRJ6QmKPKq5pZdKMXGpgEn20bpMDqqj6Ux4">
+      <div class="app-card">
+        <h2 class="h5 mb-3" data-i18n="q.abcde_rule">ABCDE rule</h2>
+        
+          <div class="qcheck-item border-bottom pb-3 mb-3">
+            <div class="flex-grow-1">
+              <div class="qcheck-label">
+                <span class="badge bg-secondary me-1" data-i18n="q.label.asymmetry">Asymmetry</span>
+                <span data-i18n="q.question.asymmetry">Is one half of the lesion visibly different from the other half (shape, colour)?</span>
+              </div>
+              <div class="qcheck-sug" data-i18n="q.hint.asymmetry">Imagine a line through the middle. Do the two halves match?</div>
+              
+            </div>
+            <div class="btn-group" role="group" aria-label="Asymmetry" data-i18n-aria="q.label.asymmetry">
+              <input type="radio" class="btn-check" name="asymmetry" id="asymmetry_yes" value="yes" autocomplete="off" checked>
+              <label class="btn btn-outline-danger btn-sm" for="asymmetry_yes" data-i18n="q.yes">Yes</label>
+              <input type="radio" class="btn-check" name="asymmetry" id="asymmetry_no" value="no" autocomplete="off" >
+              <label class="btn btn-outline-success btn-sm" for="asymmetry_no" data-i18n="q.no">No</label>
+              <input type="radio" class="btn-check" name="asymmetry" id="asymmetry_unsure" value="unsure" autocomplete="off" >
+              <label class="btn btn-outline-secondary btn-sm" for="asymmetry_unsure" data-i18n="q.unsure">Unsure</label>
+            </div>
+          </div>
+        
+          <div class="qcheck-item border-bottom pb-3 mb-3">
+            <div class="flex-grow-1">
+              <div class="qcheck-label">
+                <span class="badge bg-secondary me-1" data-i18n="q.label.border">Border irregularity</span>
+                <span data-i18n="q.question.border">Are the edges of the lesion irregular, notched, scalloped, or blurred?</span>
+              </div>
+              <div class="qcheck-sug" data-i18n="q.hint.border">Benign moles usually have smooth, even borders.</div>
+              
+            </div>
+            <div class="btn-group" role="group" aria-label="Border irregularity" data-i18n-aria="q.label.border">
+              <input type="radio" class="btn-check" name="border" id="border_yes" value="yes" autocomplete="off" >
+              <label class="btn btn-outline-danger btn-sm" for="border_yes" data-i18n="q.yes">Yes</label>
+              <input type="radio" class="btn-check" name="border" id="border_no" value="no" autocomplete="off" checked>
+              <label class="btn btn-outline-success btn-sm" for="border_no" data-i18n="q.no">No</label>
+              <input type="radio" class="btn-check" name="border" id="border_unsure" value="unsure" autocomplete="off" >
+              <label class="btn btn-outline-secondary btn-sm" for="border_unsure" data-i18n="q.unsure">Unsure</label>
+            </div>
+          </div>
+        
+          <div class="qcheck-item border-bottom pb-3 mb-3">
+            <div class="flex-grow-1">
+              <div class="qcheck-label">
+                <span class="badge bg-secondary me-1" data-i18n="q.label.colour">Colour variation</span>
+                <span data-i18n="q.question.colour">Does the lesion contain multiple colours or shades (brown, black, red, white, blue)?</span>
+              </div>
+              <div class="qcheck-sug" data-i18n="q.hint.colour">Uniform colour is typical of benign moles.</div>
+              
+            </div>
+            <div class="btn-group" role="group" aria-label="Colour variation" data-i18n-aria="q.label.colour">
+              <input type="radio" class="btn-check" name="colour" id="colour_yes" value="yes" autocomplete="off" checked>
+              <label class="btn btn-outline-danger btn-sm" for="colour_yes" data-i18n="q.yes">Yes</label>
+              <input type="radio" class="btn-check" name="colour" id="colour_no" value="no" autocomplete="off" >
+              <label class="btn btn-outline-success btn-sm" for="colour_no" data-i18n="q.no">No</label>
+              <input type="radio" class="btn-check" name="colour" id="colour_unsure" value="unsure" autocomplete="off" >
+              <label class="btn btn-outline-secondary btn-sm" for="colour_unsure" data-i18n="q.unsure">Unsure</label>
+            </div>
+          </div>
+        
+          <div class="qcheck-item border-bottom pb-3 mb-3">
+            <div class="flex-grow-1">
+              <div class="qcheck-label">
+                <span class="badge bg-secondary me-1" data-i18n="q.label.diameter">Diameter</span>
+                <span data-i18n="q.question.diameter">Is the lesion larger than 6 mm (about the size of a pencil eraser)?</span>
+              </div>
+              <div class="qcheck-sug" data-i18n="q.hint.diameter">Measure with a ruler. Larger lesions warrant closer attention.</div>
+              
+            </div>
+            <div class="btn-group" role="group" aria-label="Diameter" data-i18n-aria="q.label.diameter">
+              <input type="radio" class="btn-check" name="diameter" id="diameter_yes" value="yes" autocomplete="off" >
+              <label class="btn btn-outline-danger btn-sm" for="diameter_yes" data-i18n="q.yes">Yes</label>
+              <input type="radio" class="btn-check" name="diameter" id="diameter_no" value="no" autocomplete="off" checked>
+              <label class="btn btn-outline-success btn-sm" for="diameter_no" data-i18n="q.no">No</label>
+              <input type="radio" class="btn-check" name="diameter" id="diameter_unsure" value="unsure" autocomplete="off" >
+              <label class="btn btn-outline-secondary btn-sm" for="diameter_unsure" data-i18n="q.unsure">Unsure</label>
+            </div>
+          </div>
+        
+          <div class="qcheck-item border-bottom pb-3 mb-3">
+            <div class="flex-grow-1">
+              <div class="qcheck-label">
+                <span class="badge bg-secondary me-1" data-i18n="q.label.evolving">Evolving</span>
+                <span data-i18n="q.question.evolving">Has the lesion changed in size, shape, colour, or elevation in the last few weeks or months?</span>
+              </div>
+              <div class="qcheck-sug" data-i18n="q.hint.evolving">Change is one of the strongest warning signs.</div>
+              
+            </div>
+            <div class="btn-group" role="group" aria-label="Evolving" data-i18n-aria="q.label.evolving">
+              <input type="radio" class="btn-check" name="evolving" id="evolving_yes" value="yes" autocomplete="off" >
+              <label class="btn btn-outline-danger btn-sm" for="evolving_yes" data-i18n="q.yes">Yes</label>
+              <input type="radio" class="btn-check" name="evolving" id="evolving_no" value="no" autocomplete="off" >
+              <label class="btn btn-outline-success btn-sm" for="evolving_no" data-i18n="q.no">No</label>
+              <input type="radio" class="btn-check" name="evolving" id="evolving_unsure" value="unsure" autocomplete="off" checked>
+              <label class="btn btn-outline-secondary btn-sm" for="evolving_unsure" data-i18n="q.unsure">Unsure</label>
+            </div>
+          </div>
+        
+          <div class="qcheck-item border-bottom pb-3 mb-3">
+            <div class="flex-grow-1">
+              <div class="qcheck-label">
+                <span class="badge bg-secondary me-1" data-i18n="q.label.ugly_duckling">Ugly duckling sign</span>
+                <span data-i18n="q.question.ugly_duckling">Does this lesion look noticeably different from all your other moles?</span>
+              </div>
+              <div class="qcheck-sug" data-i18n="q.hint.ugly_duckling">Each person&#x27;s moles tend to look similar to one another.</div>
+              
+            </div>
+            <div class="btn-group" role="group" aria-label="Ugly duckling sign" data-i18n-aria="q.label.ugly_duckling">
+              <input type="radio" class="btn-check" name="ugly_duckling" id="ugly_duckling_yes" value="yes" autocomplete="off" >
+              <label class="btn btn-outline-danger btn-sm" for="ugly_duckling_yes" data-i18n="q.yes">Yes</label>
+              <input type="radio" class="btn-check" name="ugly_duckling" id="ugly_duckling_no" value="no" autocomplete="off" checked>
+              <label class="btn btn-outline-success btn-sm" for="ugly_duckling_no" data-i18n="q.no">No</label>
+              <input type="radio" class="btn-check" name="ugly_duckling" id="ugly_duckling_unsure" value="unsure" autocomplete="off" >
+              <label class="btn btn-outline-secondary btn-sm" for="ugly_duckling_unsure" data-i18n="q.unsure">Unsure</label>
+            </div>
+          </div>
+        
+          <div class="qcheck-item border-bottom pb-3 mb-3">
+            <div class="flex-grow-1">
+              <div class="qcheck-label">
+                <span class="badge bg-secondary me-1" data-i18n="q.label.bleeding">Bleeding / oozing</span>
+                <span data-i18n="q.question.bleeding">Has the lesion bled, oozed, or crusted over without being scratched or injured?</span>
+              </div>
+              <div class="qcheck-sug" data-i18n="q.hint.bleeding">Spontaneous bleeding is a red flag.</div>
+              
+                <span class="badge bg-danger mt-1"><i data-lucide="alert-octagon" style="width:11px;height:11px;"></i> <span data-i18n="q.red_flag">Red flag</span></span>
+              
+            </div>
+            <div class="btn-group" role="group" aria-label="Bleeding / oozing" data-i18n-aria="q.label.bleeding">
+              <input type="radio" class="btn-check" name="bleeding" id="bleeding_yes" value="yes" autocomplete="off" >
+              <label class="btn btn-outline-danger btn-sm" for="bleeding_yes" data-i18n="q.yes">Yes</label>
+              <input type="radio" class="btn-check" name="bleeding" id="bleeding_no" value="no" autocomplete="off" checked>
+              <label class="btn btn-outline-success btn-sm" for="bleeding_no" data-i18n="q.no">No</label>
+              <input type="radio" class="btn-check" name="bleeding" id="bleeding_unsure" value="unsure" autocomplete="off" >
+              <label class="btn btn-outline-secondary btn-sm" for="bleeding_unsure" data-i18n="q.unsure">Unsure</label>
+            </div>
+          </div>
+        
+          <div class="qcheck-item border-bottom pb-3 mb-3">
+            <div class="flex-grow-1">
+              <div class="qcheck-label">
+                <span class="badge bg-secondary me-1" data-i18n="q.label.pain_itch">Pain / itching</span>
+                <span data-i18n="q.question.pain_itch">Is the lesion persistently painful, tender, or itchy?</span>
+              </div>
+              <div class="qcheck-sug" data-i18n="q.hint.pain_itch">Most benign moles are painless and not itchy.</div>
+              
+            </div>
+            <div class="btn-group" role="group" aria-label="Pain / itching" data-i18n-aria="q.label.pain_itch">
+              <input type="radio" class="btn-check" name="pain_itch" id="pain_itch_yes" value="yes" autocomplete="off" >
+              <label class="btn btn-outline-danger btn-sm" for="pain_itch_yes" data-i18n="q.yes">Yes</label>
+              <input type="radio" class="btn-check" name="pain_itch" id="pain_itch_no" value="no" autocomplete="off" checked>
+              <label class="btn btn-outline-success btn-sm" for="pain_itch_no" data-i18n="q.no">No</label>
+              <input type="radio" class="btn-check" name="pain_itch" id="pain_itch_unsure" value="unsure" autocomplete="off" >
+              <label class="btn btn-outline-secondary btn-sm" for="pain_itch_unsure" data-i18n="q.unsure">Unsure</label>
+            </div>
+          </div>
+        
+          <div class="qcheck-item border-bottom pb-3 mb-3">
+            <div class="flex-grow-1">
+              <div class="qcheck-label">
+                <span class="badge bg-secondary me-1" data-i18n="q.label.non_healing">Non-healing sore</span>
+                <span data-i18n="q.question.non_healing">Is there a sore on the lesion that has not healed in 3+ weeks?</span>
+              </div>
+              <div class="qcheck-sug" data-i18n="q.hint.non_healing">Skin cancers often present as sores that won&#x27;t heal.</div>
+              
+                <span class="badge bg-danger mt-1"><i data-lucide="alert-octagon" style="width:11px;height:11px;"></i> <span data-i18n="q.red_flag">Red flag</span></span>
+              
+            </div>
+            <div class="btn-group" role="group" aria-label="Non-healing sore" data-i18n-aria="q.label.non_healing">
+              <input type="radio" class="btn-check" name="non_healing" id="non_healing_yes" value="yes" autocomplete="off" >
+              <label class="btn btn-outline-danger btn-sm" for="non_healing_yes" data-i18n="q.yes">Yes</label>
+              <input type="radio" class="btn-check" name="non_healing" id="non_healing_no" value="no" autocomplete="off" checked>
+              <label class="btn btn-outline-success btn-sm" for="non_healing_no" data-i18n="q.no">No</label>
+              <input type="radio" class="btn-check" name="non_healing" id="non_healing_unsure" value="unsure" autocomplete="off" >
+              <label class="btn btn-outline-secondary btn-sm" for="non_healing_unsure" data-i18n="q.unsure">Unsure</label>
+            </div>
+          </div>
+        
+          <div class="qcheck-item border-bottom pb-3 mb-3">
+            <div class="flex-grow-1">
+              <div class="qcheck-label">
+                <span class="badge bg-secondary me-1" data-i18n="q.label.new_after_40">New lesion after age 40</span>
+                <span data-i18n="q.question.new_after_40">Is this a new lesion that appeared after age 40?</span>
+              </div>
+              <div class="qcheck-sug" data-i18n="q.hint.new_after_40">Most benign moles appear in childhood or adolescence.</div>
+              
+            </div>
+            <div class="btn-group" role="group" aria-label="New lesion after age 40" data-i18n-aria="q.label.new_after_40">
+              <input type="radio" class="btn-check" name="new_after_40" id="new_after_40_yes" value="yes" autocomplete="off" >
+              <label class="btn btn-outline-danger btn-sm" for="new_after_40_yes" data-i18n="q.yes">Yes</label>
+              <input type="radio" class="btn-check" name="new_after_40" id="new_after_40_no" value="no" autocomplete="off" checked>
+              <label class="btn btn-outline-success btn-sm" for="new_after_40_no" data-i18n="q.no">No</label>
+              <input type="radio" class="btn-check" name="new_after_40" id="new_after_40_unsure" value="unsure" autocomplete="off" >
+              <label class="btn btn-outline-secondary btn-sm" for="new_after_40_unsure" data-i18n="q.unsure">Unsure</label>
+            </div>
+          </div>
+        
+        <button type="submit" class="btn app-btn-primary w-100 mt-2">
+          <i data-lucide="activity" style="width:16px;height:16px;"></i> <span data-i18n="q.evaluate">Evaluate my answers</span>
+        </button>
+      </div>
+    </form>
+
+    
+      <div class="app-card mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <h2 class="h5 mb-0"><i data-lucide="clipboard-check" style="width:18px;height:18px;"></i> <span data-i18n="q.result">Result</span></h2>
+          <span class="badge rounded-pill
+                bg-warning text-dark
+                 fs-6">
+            <span data-i18n="q.concern">Concern:</span> <span data-i18n="risk.moderate">Moderate</span>
+          </span>
+        </div>
+        <p class="small text-muted">
+          <span data-i18n="q.scored">Scored</span> 4 / 14 <span data-i18n="q.on_abcde">on ABCDE + ugly duckling questions</span>
+          
+        </p>
+
+        <h3 class="h6 mt-3" data-i18n="q.recommendations">Recommendations</h3>
+        <ul>
+          
+            <li>Schedule a routine dermatologist appointment within a few weeks. Take photos today so you can show the doctor how the lesion looks now.</li>
+          
+            <li>Continue monthly self-examination. If anything changes before your appointment, move it sooner.</li>
+          
+            <li>This questionnaire is educational and does NOT replace a professional evaluation. A dermatologist may use dermoscopy or biopsy for a definitive assessment.</li>
+          
+        </ul>
+
+        <div class="mt-3 d-flex flex-wrap gap-2">
+          <a href="/predict/" class="btn app-btn-primary btn-sm">
+            <i data-lucide="scan-search" style="width:14px;height:14px;"></i> <span data-i18n="q.analyze_image">Analyze an image</span>
+          </a>
+          <a href="/disease/" class="btn app-btn-outline btn-sm">
+            <i data-lucide="book-open" style="width:14px;height:14px;"></i> <span data-i18n="q.read_info">Read condition information</span>
+          </a>
+          <button type="button" class="btn app-btn-outline btn-sm" onclick="window.print()">
+            <i data-lucide="printer" style="width:14px;height:14px;"></i> <span data-i18n="q.print_result">Print result</span>
+          </button>
+        </div>
+      </div>
+    
+  </div>
+</section>
+
+  

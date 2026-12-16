@@ -1,0 +1,57 @@
+<main id="main" class="app-main">
+    
+<section class="section">
+  <div class="container-xl" style="max-width: 56rem;">
+    <span class="app-badge mb-3"><i data-lucide="layers" style="width:14px;height:14px;"></i> <span data-i18n="mi.eyebrow">Multi-Image Disagreement</span></span>
+    <h1 class="mb-2" data-i18n="mi.title">Multi-image comparison</h1>
+    <p class="text-muted" data-i18n="mi.subtitle" data-i18n-param-max-images="6">Upload 2-6 photos of the same lesion from different angles or lighting. We'll surface disagreement.</p>
+    <hr class="my-4">
+
+    
+      <div class="medical-disclaimer mb-4">
+        <strong><i data-lucide="alert-triangle" style="width:16px;height:16px;vertical-align:-2px;"></i> <span data-i18n="common.upload_rejected">Upload rejected</span></strong>
+        <p class="mb-0" data-i18n-server>test_lesion.jpg: this image was classified as non-skin.</p>
+      </div>
+    
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="app-card">
+          <form method="post" enctype="multipart/form-data" id="multiImageForm">
+            <input type="hidden" name="csrfmiddlewaretoken" value="Ymy5ocGDbA6eopzlr6aAUIJsa73MAUjhzMy0trVtyIWjObU1PPuVzQVa12Gfec7I">
+            <label class="upload-area" id="dropZone" for="imageInput">
+              <div class="upload-icon"><i data-lucide="layers"></i></div>
+              <p class="fw-semibold mb-1" data-i18n="mi.select_multiple">Select multiple images of the same lesion</p>
+              <p class="upload-hint" data-i18n="mi.drop_hint" data-i18n-param-max-images="6">JPG, PNG, WEBP · max 10 MB each · 2-6 images</p>
+              <input type="file" name="images" id="imageInput" accept="image/jpeg,image/png,image/webp" multiple class="visually-hidden" aria-describedby="uploadStatus" data-max-images="6">
+            </label>
+            <div id="selectedFiles" class="multi-image-selected mt-3" hidden>
+              <p class="small fw-semibold mb-2" data-i18n="mi.selected_files">Selected images</p>
+              <ul id="selectedFileList" class="list-group list-group-flush multi-image-file-list mb-0"></ul>
+            </div>
+            <p id="uploadStatus" class="small mt-2 mb-0" role="status" aria-live="polite" hidden></p>
+            <button type="submit" class="btn app-btn-primary w-100 mt-3" id="compareSubmit" disabled>
+              <i data-lucide="git-compare" style="width:16px;height:16px;"></i> <span data-i18n="mi.compare">Compare predictions</span>
+            </button>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="app-card">
+          <h3 class="h6" data-i18n="mi.how_computed">How disagreement is computed</h3>
+          <ul class="small text-muted mb-2">
+            <li data-i18n="mi.how_1">Each image gets its own prediction.</li>
+            <li data-i18n="mi.how_2">The modal (most-common) top class is identified.</li>
+            <li data-i18n="mi.how_3">Agreement = % of images matching the modal class.</li>
+            <li data-i18n="mi.how_4">If agreement &lt; 66%, the case is flagged as significant disagreement.</li>
+          </ul>
+          <div class="medical-disclaimer" data-i18n="mi.disclaimer">This feature does NOT auto-average predictions or claim improved accuracy. Disagreement is only a signal to seek professional review.</div>
+        </div>
+      </div>
+    </div>
+
+    
+  </div>
+</section>
+
+  

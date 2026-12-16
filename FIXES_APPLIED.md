@@ -407,3 +407,86 @@ extension (unchanged, honest friendly errors).
   → parsed NV 78.16% + 7 probabilities + 6 quality checks →
   `/reliability/?reference_id=…` returned the full variant table
   (agreement 100%, 5 transforms, 0 flips).
+<<<<<<< HEAD
+=======
+
+---
+
+# Update 8 — four follow-up issues (2026-12-16)
+
+Verified with `flutter analyze` (0 errors / 0 warnings), `flutter test`
+(35 passing, incl. 5 new parser tests; the single failure,
+`auth_google_test`, fails identically on the tree before any of these
+changes — pre-existing) and a live end-to-end simulation of the
+questionnaire fallback with a fresh session.
+
+## 1. Reliability dashboard — stat cards now render at the same size
+
+- Symptom: the three stat cards per row had different heights whenever a
+  label wrapped ("Average agreement" → 2 lines next to 1-line "Saved
+  checks"), and longer values ("73.49%") scaled down to shorter lines.
+- Change: `StatBlock` gained a `uniform` flag (fixed value row 27px +
+  fixed 2-line label area 34px). The reliability dashboard (both stat
+  rows), the reliability check report row and the multi-image result row
+  pass `uniform: true`; every other screen (incl. home) keeps the exact
+  original rendering — the home golden test passes unchanged.
+
+## 2. Multi-image comparison — rejection now surfaces honestly
+
+- Root cause: the `/multi/` page rejects a batch with
+  `data-i18n="common.upload_rejected"` while the predict page uses
+  `upload.rejected` — the fallback only knew the latter, so a batch with
+  one non-skin image fell through to a misleading generic error instead
+  of the server's real message (verified live:
+  "test_lesion.jpg: this image was classified as non-skin.").
+- Change: `WebFlowService.isRejected` now detects both markers; the
+  screen-level `_compare` also gained a catch-all so an unexpected
+  failure can never leave the compare button stuck/disabled.
+
+## 3. Profile edit — phone / sex / age / location now stick
+
+- Root cause (verified against the live backend): `PUT /api/auth/me/`
+  DOES persist the profile fields (the website's own profile page shows
+  them after the app's PUT — phone, sex, age, location all saved), but
+  `GET /api/auth/me/` omits them from its response. The app therefore
+  wiped them from its state right after every save and on every app
+  start — "profile update not working".
+- Change: the last saved profile is now cached per user in the secure
+  store (`SessionStore.saveProfile/getProfile`) and merged into the user
+  state on bootstrap, login, refresh and right after a successful save
+  (`AuthController._withCachedProfile` in `lib/providers/providers.dart`).
+  All cache reads/writes are best-effort — a storage failure can never
+  break login. The cache survives logout (credentials-only clear) so a
+  re-login still shows the saved profile. If the backend later exposes
+  `profile` in /api/auth/me/, the server value takes precedence
+  automatically.
+
+## 4. Warning Signs Checker — "Evaluate my answers" now shows the result
+
+- Root cause (verified live): `POST /api/questionnaire/` answers **500
+  Server Error for every payload shape** (raw map, `{"answers": …}`,
+  empty body — all 500). The server-side scoring itself is fine: the
+  website's own `/warning-signs/` form evaluates the identical
+  questionnaire and renders the result (verified with full answers,
+  red-flag answers AND partial answers — only ABCD selected — the exact
+  scenario reported).
+- Change: `QuestionnaireService.evaluate` falls back to the website's
+  form on 404/5xx (`WebFlowService.questionnaireEvaluateRaw`):
+  GET /warning-signs/ → CSRF → POST url-encoded answers (unanswered
+  questions omitted, exactly like the browser radios) → parse the result
+  block (concern level via the semantic `risk.*` key + badge colour,
+  score line, red-flag count with ids derived from the RF questions
+  answered "yes", recommendations list). The screen also gained a
+  catch-all so the button can never stick on "Evaluating…".
+
+## Regression tests + fixtures
+
+- New fixtures from the live site: `warning_signs_result.html`
+  (moderate 4/14), `warning_signs_flags.html` (high + red flags),
+  `multi_rejected.html` (per-image rejection).
+- 5 new tests in `test/web_flow_service_test.dart`: full-answer result,
+  red-flag result, partial ABCD-only result, form-only page → null, and
+  multi rejection marker + server message.
+- Live simulation (fresh cookie jar, ABCD-only): POST 200 in 1.8s →
+  result parsed (moderate, 4/14, recommendations present).
+>>>>>>> 89412ed (update version 1.2)

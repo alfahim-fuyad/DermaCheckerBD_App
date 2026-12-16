@@ -89,6 +89,15 @@ class _ReliabilityCheckScreenState
         _error = e.userMessage;
         _running = false;
       });
+    } catch (_) {
+      // Never leave the run button stuck when something unexpected fails
+      // (payload shape, decode, …).
+      if (!mounted) return;
+      setState(() {
+        _error = T.of(context, 'app.rel.check_failed',
+            'The reliability check could not be completed right now. Please try again.');
+        _running = false;
+      });
     }
   }
 
@@ -248,17 +257,20 @@ class _ReliabilityReportView extends StatelessWidget {
         Row(
           children: [
             StatBlock(
+              uniform: true,
               value: '${agreement.toStringAsFixed(0)}%',
               label: t('rel.stability', 'Stability'),
             ),
             const SizedBox(width: 12),
             StatBlock(
+              uniform: true,
               value: '$originalConfidence%',
               label: t('rel.original_confidence', 'Original confidence'),
               valueColor: DcColors.text,
             ),
             const SizedBox(width: 12),
             StatBlock(
+              uniform: true,
               value: '${flips.length}',
               label: t('rel.flipped_variants', 'Flipped variants'),
               valueColor: flips.isEmpty ? DcColors.accent : DcColors.warning,
@@ -495,15 +507,18 @@ class _ReliabilityDashboardScreenState
                   Row(
                     children: [
                       StatBlock(
+                          uniform: true,
                           value: '73.49%',
                           label: t('rd.test_accuracy', 'Test accuracy')),
                       const SizedBox(width: 12),
                       StatBlock(
+                          uniform: true,
                           value: '61.67%',
                           label: t('rd.macro_f1', 'Macro F1'),
                           valueColor: DcColors.secondary),
                       const SizedBox(width: 12),
                       StatBlock(
+                          uniform: true,
                           value: '95.77%',
                           label: t('rd.macro_auc', 'Macro AUC'),
                           valueColor: DcColors.accent),
@@ -531,15 +546,18 @@ class _ReliabilityDashboardScreenState
                   Row(
                     children: [
                       StatBlock(
+                          uniform: true,
                           value: '${withReliability.length}',
                           label: t('rd.saved_checks', 'Saved checks')),
                       const SizedBox(width: 12),
                       StatBlock(
+                          uniform: true,
                           value: '${avgAgreement.toStringAsFixed(0)}%',
                           label: t('rd.average_agreement', 'Average agreement'),
                           valueColor: DcColors.secondary),
                       const SizedBox(width: 12),
                       StatBlock(
+                          uniform: true,
                           value: '$stableCount',
                           label: t('rd.stable_predictions', 'Stable predictions'),
                           valueColor: DcColors.accent),

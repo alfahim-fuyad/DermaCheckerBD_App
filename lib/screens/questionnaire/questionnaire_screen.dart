@@ -94,6 +94,15 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
         _error = e.userMessage;
         _submitting = false;
       });
+    } catch (_) {
+      // Never leave the button stuck on "Evaluating…" when something
+      // unexpected fails (payload shape, decode, …).
+      if (!mounted) return;
+      setState(() {
+        _error = T.of(context, 'app.q.evaluate_failed',
+            'The evaluation could not be completed right now. Please try again.');
+        _submitting = false;
+      });
     }
   }
 

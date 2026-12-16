@@ -271,12 +271,19 @@ class StatBlock extends StatelessWidget {
     required this.label,
     this.valueColor = DcColors.primary,
     this.flex = 1,
+    this.uniform = false,
   });
 
   final String value;
   final String label;
   final Color valueColor;
   final int flex;
+
+  /// Fixed value/label heights so every block on a screen renders at the
+  /// SAME size regardless of label wrapping (labels next to each other
+  /// otherwise produce 1-line and 2-line cards of different heights).
+  /// Default (false) keeps the original content-driven height.
+  final bool uniform;
 
   @override
   Widget build(BuildContext context) {
@@ -295,28 +302,62 @@ class StatBlock extends StatelessWidget {
             // Three-across stat rows get ~80px of content width per block
             // on a phone — scale the value down to fit instead of letting
             // the fixed heading size clip ("87/100" at 26px overflows).
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                value,
-                maxLines: 1,
-                style: DcType.heading(
-                  22,
-                  weight: FontWeight.w800,
-                  color: valueColor,
+            if (uniform)
+              SizedBox(
+                height: 27,
+                width: double.infinity,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    style: DcType.heading(
+                      22,
+                      weight: FontWeight.w800,
+                      color: valueColor,
+                    ),
+                  ),
+                ),
+              )
+            else
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  style: DcType.heading(
+                    22,
+                    weight: FontWeight.w800,
+                    color: valueColor,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label.toUpperCase(),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: DcType.xs(
-                color: DcColors.textMuted,
-                weight: FontWeight.w700,
-              ).copyWith(letterSpacing: 0.6, fontSize: 10.5),
-            ),
+            SizedBox(height: uniform ? 4 : 2),
+            if (uniform)
+              SizedBox(
+                height: 34,
+                width: double.infinity,
+                child: Text(
+                  label.toUpperCase(),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: DcType.xs(
+                    color: DcColors.textMuted,
+                    weight: FontWeight.w700,
+                  ).copyWith(letterSpacing: 0.6, fontSize: 10.5),
+                ),
+              )
+            else
+              Text(
+                label.toUpperCase(),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: DcType.xs(
+                  color: DcColors.textMuted,
+                  weight: FontWeight.w700,
+                ).copyWith(letterSpacing: 0.6, fontSize: 10.5),
+              ),
           ],
         ),
       ),

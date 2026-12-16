@@ -179,6 +179,50 @@ class AuthController extends Notifier<AuthState> {
     state = AuthState(bootstrapped: true);
   }
 
+  // -------------------------------------------------------------------
+  // Profile merge: PUT /api/auth/me/ PERSISTS phone/sex/age/location
+  // (verified against the live backend — the website's own profile page
+  // shows the saved values), but GET /api/auth/me/ does NOT return them.
+  // Without a merge the profile UI showed "—" right after every save and
+  // on every app start ("profile update not working"). The app therefore
+  // keeps the last saved profile per user in the secure store and merges
+  // it into every user state produced from those endpoints.
+  // -------------------------------------------------------------------
+
+  DCUser _userWithProfile(DCUser user, Map<String, dynamic> profile) =>
+      DCUser(
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        profile: PatientProfile.fromJson(profile),
+        isStaff: user.isStaff,
+      );
+
+  /// Merges the cached profile into [user] when the server response carried
+  /// no profile data (the common case for /api/auth/me/). Best-effort: any
+  /// storage failure returns [user] unchanged.
+  Future<DCUser> _withCachedProfile(DCUser user) async {
+    try {
+      final p = user.profile;
+      final serverHasProfile = p.phone.isNotEmpty ||
+          p.sex.isNotEmpty ||
+          p.age != null ||
+          p.location.isNotEmpty;
+      if (serverHasProfile) return user; // server returned real data
+      final username = user.username.isNotEmpty
+          ? user.username
+          : ((await SessionStore.getUsername()) ?? '');
+      if (username.isEmpty) return user;
+      final cached = await SessionStore.getProfile(username);
+      if (cached == null || cached.isEmpty) return user;
+      return _userWithProfile(user, cached);
+    } catch (_) {
+      return user;
+    }
+  }
+
   /// Splash bootstrap: restore the stored token and validate it with
   /// GET /api/auth/me/.
   Future<void> bootstrap() async {
@@ -190,7 +234,11 @@ class AuthController extends Notifier<AuthState> {
     ref.read(apiClientProvider).setAuthHeader(token);
     try {
       final user = await ref.read(authServiceProvider).me(token: token);
-      state = AuthState(token: token, user: user, bootstrapped: true);
+      state = AuthState(
+        token: token,
+        user: await _withCachedProfile(user),
+        bootstrapped: true,
+      );
     } catch (_) {
       // Invalid/expired token — fall back to guest mode.
       ref.read(apiClientProvider).setAuthHeader(null);
@@ -206,7 +254,11 @@ class AuthController extends Notifier<AuthState> {
         .read(authServiceProvider)
         .login(usernameOrEmail, password);
     final user = await ref.read(authServiceProvider).me(token: token);
-    state = AuthState(token: token, user: user, bootstrapped: true);
+    state = AuthState(
+      token: token,
+      user: await _withCachedProfile(user),
+      bootstrapped: true,
+    );
     return token;
   }
 
@@ -245,7 +297,8 @@ class AuthController extends Notifier<AuthState> {
     if (token == null) return;
     try {
       final user = await ref.read(authServiceProvider).me(token: token);
-      state = state.copyWith(user: user);
+      state =
+          state.copyWith(user: await _withCachedProfile(user));
     } catch (_) {
       // Keep the stale user; network errors shouldn't drop the session.
     }
@@ -254,13 +307,31 @@ class AuthController extends Notifier<AuthState> {
   Future<void> updateProfile(Map<String, dynamic> payload) async {
     final token = state.token;
     if (token == null) return;
+    final profile = payload['profile'] as Map<String, dynamic>?;
     final user = await ref.read(authServiceProvider).updateProfile(
           token: token,
           email: payload['email'] as String?,
           name: payload['name'] as String?,
-          profile: payload['profile'] as Map<String, dynamic>?,
+          profile: profile,
         );
-    state = state.copyWith(user: user);
+    // The PUT saved the profile fields server-side but its response (and
+    // every later /api/auth/me/) carries no `profile` — merge the values
+    // that were just saved into the state and cache them per user.
+    var merged = user;
+    if (profile != null) {
+      merged = _userWithProfile(user, profile);
+      final username = state.user?.username.isNotEmpty == true
+          ? state.user!.username
+          : user.username;
+      if (username.isNotEmpty) {
+        try {
+          await SessionStore.saveProfile(username, profile);
+        } catch (_) {
+          // Cache write is best-effort — the server already saved.
+        }
+      }
+    }
+    state = state.copyWith(user: merged);
   }
 
   /// Native Google sign-in via the backend token endpoint (extension).

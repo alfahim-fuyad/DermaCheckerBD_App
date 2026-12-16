@@ -80,6 +80,14 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
         _error = e.userMessage;
         _running = false;
       });
+    } catch (_) {
+      // Never leave the compare button stuck/disabled when something
+      // unexpected fails (payload shape, decode, …).
+      setState(() {
+        _error = _t('app.mi.compare_failed',
+            'The comparison could not be completed right now. Please try again.');
+        _running = false;
+      });
     }
   }
 
@@ -273,17 +281,20 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
               Row(
                 children: [
                   StatBlock(
+                    uniform: true,
                     value: '${report.agreementPct.toStringAsFixed(0)}%',
                     label: t('mi.agreement', 'Agreement'),
                   ),
                   const SizedBox(width: 12),
                   StatBlock(
+                    uniform: true,
                     value: report.modalClass.toUpperCase(),
                     label: t('mi.modal_class', 'Modal class'),
                     valueColor: DcColors.text,
                   ),
                   const SizedBox(width: 12),
                   StatBlock(
+                    uniform: true,
                     value: '${report.disagreeingImages.length}',
                     label: t('mi.disagreeing', 'Disagreeing images'),
                     valueColor: report.disagreeingImages.isEmpty

@@ -84,6 +84,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         _saving = false;
         _error = e.userMessage;
       });
+    } catch (_) {
+      // Never leave the save button stuck on "Saving…" when something
+      // unexpected fails (payload shape, decode, …).
+      setState(() {
+        _saving = false;
+        _error = _t('app.profile.save_failed',
+            'The profile could not be saved right now. Please try again.');
+      });
     }
   }
 
