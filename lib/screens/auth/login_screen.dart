@@ -20,10 +20,7 @@ import '../../navigation/app_router.dart';
 import '../../providers/providers.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_inputs.dart';
-<<<<<<< HEAD
-=======
 import '../../widgets/or_divider.dart';
->>>>>>> 6f85b46 (fix)
 import 'auth_card.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -100,8 +97,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       });
     } catch (_) {
       setState(() {
-        _error = _t('app.auth_unexpected',
-            'Sign-in failed unexpectedly. Please try again.');
+        _error = _t(
+          'app.auth_unexpected',
+          'Sign-in failed unexpectedly. Please try again.',
+        );
         _loading = false;
       });
     }
@@ -144,8 +143,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         // does not return an idToken; explain the website fallback instead
         // (friendly wording — no configuration details).
         _showGoogleFallback(
-          _t('app.google_no_config',
-              'Google sign-in is not available at the moment. Please use e-mail sign-in, or use Google sign-in on the website.'),
+          _t(
+            'app.google_no_config',
+            'Google sign-in is not available at the moment. Please use e-mail sign-in, or use Google sign-in on the website.',
+          ),
         );
         return;
       }
@@ -160,21 +161,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (!mounted) return;
       if (e.code == 'sign_in_cancelled') return; // user backed out — silent
       if (e.code == 'network_error') {
-        setState(() => _error = _t('app.no_network',
-            'No network connection. Check your internet and try again.'));
+        setState(
+          () => _error = _t(
+            'app.no_network',
+            'No network connection. Check your internet and try again.',
+          ),
+        );
         return;
       }
       // e.g. sign_in_failed / DEVELOPER_ERROR (code 10) → OAuth client
       // missing or mismatched SHA-1 for this build. The user-facing text
       // stays friendly — no technical codes or configuration details.
       _showGoogleFallback(
-        _t('app.google_start_failed',
-            'Google sign-in could not start. It is not available at the moment — please use e-mail sign-in, or use Google sign-in on the website.'),
+        _t(
+          'app.google_start_failed',
+          'Google sign-in could not start. It is not available at the moment — please use e-mail sign-in, or use Google sign-in on the website.',
+        ),
       );
     } catch (_) {
       if (mounted) {
         _showGoogleFallback(
-            _t('app.google_unexpected', 'Google sign-in failed unexpectedly.'));
+          _t('app.google_unexpected', 'Google sign-in failed unexpectedly.'),
+        );
       }
     }
   }
@@ -200,14 +208,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     color: DcColors.secondarySoft,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.travel_explore_rounded,
-                      color: DcColors.secondary, size: 22),
+                  child: const Icon(
+                    Icons.travel_explore_rounded,
+                    color: DcColors.secondary,
+                    size: 22,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                    child: Text(
-                        T.of(context, 'app.google_signin', 'Google sign-in'),
-                        style: DcType.h4())),
+                  child: Text(
+                    T.of(context, 'app.google_signin', 'Google sign-in'),
+                    style: DcType.h4(),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 10),
@@ -225,8 +238,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     icon: Icons.open_in_new_rounded,
                     onPressed: () async {
                       final url = Uri.parse(
-                          '${AppConfig.baseUrl}/oauth/google/login/');
-                      await launchUrl(url, mode: LaunchMode.externalApplication);
+                        '${AppConfig.baseUrl}/oauth/google/login/',
+                      );
+                      await launchUrl(
+                        url,
+                        mode: LaunchMode.externalApplication,
+                      );
                       if (context.mounted) Navigator.of(context).pop();
                     },
                   ),
@@ -248,121 +265,166 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ExitConfirmScope(child: Scaffold(
-      backgroundColor: DcColors.bgSoft,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Explicit back affordance (auth screens are entered with `go`,
-            // so there is no gesture-back stack) — leaves to Home, where
-            // Guest Mode browsing stays available.
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: AuthBackButton(),
+    return ExitConfirmScope(
+      child: Scaffold(
+        backgroundColor: DcColors.bgSoft,
+        body: SafeArea(
+          child: Column(
+            children: [
+              // Explicit back affordance (auth screens are entered with `go`,
+              // so there is no gesture-back stack) — leaves to Home, where
+              // Guest Mode browsing stays available.
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: AuthBackButton(),
+                ),
               ),
-            ),
-            Expanded(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-                  child: AuthCard(
-                    badge: T.of(context, 'auth.welcome_back', 'Welcome back'),
-                    badgeIcon: Icons.login_rounded,
-                    title: T.of(context, 'auth.sign_in', 'Sign in'),
-                    subtitle: T.of(context, 'auth.sign_in_sub',
-                        'Access your saved prediction history and lesion tracker.'),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          GoogleButton(onPressed: _loading ? null : _google),
-                          const SizedBox(height: 14),
-                          OrDivider(
-                            label: T.of(context, 'auth.or_email',
-                                'or continue with email'),
-                          ),
-                          const SizedBox(height: 14),
-                          DcTextField(
-                            controller: _username,
-                            label: T.of(context, 'auth.identifier_label',
-                                'Username or email'),
-                            hint: T.of(context, 'auth.identifier_ph',
-                                'you@example.com'),
-                            validator: (v) => (v == null || v.trim().isEmpty)
-                                ? T.of(context, 'app.auth_err_identifier',
-                                    'Enter your username or email.')
-                                : null,
-                          ),
-                          const SizedBox(height: 12),
-                          DcTextField(
-                            controller: _password,
-                            label: T.of(context, 'auth.password_label',
-                                'Password'),
-                            obscureText: true,
-                            validator: (v) => (v == null || v.isEmpty)
-                                ? T.of(context, 'app.auth_err_password',
-                                    'Enter your password.')
-                                : null,
-                          ),
-                          if (_error != null) ...[
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 24,
+                    ),
+                    child: AuthCard(
+                      badge: T.of(context, 'auth.welcome_back', 'Welcome back'),
+                      badgeIcon: Icons.login_rounded,
+                      title: T.of(context, 'auth.sign_in', 'Sign in'),
+                      subtitle: T.of(
+                        context,
+                        'auth.sign_in_sub',
+                        'Access your saved prediction history and lesion tracker.',
+                      ),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            GoogleButton(onPressed: _loading ? null : _google),
+                            const SizedBox(height: 14),
+                            OrDivider(
+                              label: T.of(
+                                context,
+                                'auth.or_email',
+                                'or continue with email',
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            DcTextField(
+                              controller: _username,
+                              label: T.of(
+                                context,
+                                'auth.identifier_label',
+                                'Username or email',
+                              ),
+                              hint: T.of(
+                                context,
+                                'auth.identifier_ph',
+                                'you@example.com',
+                              ),
+                              validator: (v) => (v == null || v.trim().isEmpty)
+                                  ? T.of(
+                                      context,
+                                      'app.auth_err_identifier',
+                                      'Enter your username or email.',
+                                    )
+                                  : null,
+                            ),
                             const SizedBox(height: 12),
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: DcColors.dangerSoft,
-                                borderRadius: BorderRadius.circular(DcRadii.sm),
+                            DcTextField(
+                              controller: _password,
+                              label: T.of(
+                                context,
+                                'auth.password_label',
+                                'Password',
                               ),
-                              child: Text(
-                                _error!,
-                                style:
-                                    DcType.small(color: const Color(0xFFB91C1C)),
-                              ),
+                              obscureText: true,
+                              validator: (v) => (v == null || v.isEmpty)
+                                  ? T.of(
+                                      context,
+                                      'app.auth_err_password',
+                                      'Enter your password.',
+                                    )
+                                  : null,
                             ),
-                          ],
-                          const SizedBox(height: 16),
-                          DcButton.primary(
-                            label: T.of(context, 'auth.sign_in', 'Sign in'),
-                            expanded: true,
-                            onPressed: _loading ? null : _submit,
-                          ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              onPressed: () => context.go(Routes.forgotPassword),
-                              child: Text(T.of(context, 'auth.forgot_password',
-                                  'Forgot password?')),
-                            ),
-                          ),
-                          const Divider(),
-                          const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                T.of(context, 'auth.no_account', 'No account?'),
-                                style: DcType.small(color: DcColors.textMuted),
-                              ),
-                              TextButton(
-                                onPressed: () => context.go(_signupLink),
-                                child: Text(T.of(
-                                    context, 'auth.create_account', 'Create one')),
+                            if (_error != null) ...[
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: DcColors.dangerSoft,
+                                  borderRadius: BorderRadius.circular(
+                                    DcRadii.sm,
+                                  ),
+                                ),
+                                child: Text(
+                                  _error!,
+                                  style: DcType.small(
+                                    color: const Color(0xFFB91C1C),
+                                  ),
+                                ),
                               ),
                             ],
-                          ),
-                        ],
+                            const SizedBox(height: 16),
+                            DcButton.primary(
+                              label: T.of(context, 'auth.sign_in', 'Sign in'),
+                              expanded: true,
+                              onPressed: _loading ? null : _submit,
+                            ),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: () =>
+                                    context.go(Routes.forgotPassword),
+                                child: Text(
+                                  T.of(
+                                    context,
+                                    'auth.forgot_password',
+                                    'Forgot password?',
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const Divider(),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  T.of(
+                                    context,
+                                    'auth.no_account',
+                                    'No account?',
+                                  ),
+                                  style: DcType.small(
+                                    color: DcColors.textMuted,
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () => context.go(_signupLink),
+                                  child: Text(
+                                    T.of(
+                                      context,
+                                      'auth.create_account',
+                                      'Create one',
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ));
+    );
   }
 }
