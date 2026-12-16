@@ -199,3 +199,46 @@ no broken relative imports anywhere in `lib/`.
 
 All changes verified with the static symbol/brace/import audit; no auth
 flows or backend calls changed.
+
+---
+
+# Update 5 — CI fix: Gradle 9.5 + Flutter toolchain plugin resolution (2026-12-16)
+
+## Symptom (run #41)
+
+    Error resolving plugin [id: 'dev.flutter.flutter-plugin-loader', version: '1.0.0']
+    > A problem occurred configuring project ':gradle'.
+      > Could not find org.jetbrains.kotlin:kotlin-stdlib:2.3.20.
+        Searched in: https://plugins.gradle.org/m2/... (only)
+      > Could not parse POM kotlin-gradle-plugin/2.3.20.pom
+        > Could not find org.jetbrains.kotlin:kotlin-gradle-plugins-bom:2.3.20.
+
+## Root cause (verified live)
+
+- Gradle wrapper 9.5.0 embeds Kotlin 2.3.20 for Kotlin-DSL script
+  compilation (kotlin-dsl 6.5.7) and aligns the Kotlin Gradle plugin of
+  the Flutter tools gradle included build to that version.
+- Flutter's `packages/flutter_tools/gradle` included build declares NO
+  `pluginManagement` repositories, so Gradle resolves its plugins from
+  the Gradle Plugin Portal ONLY.
+- The portal does not serve kotlin-stdlib / kotlin-gradle-plugins-bom
+  2.3.20 (checked: HTTP 303/missing), while Maven Central has both
+  (checked: HTTP 200). Resolution therefore fails before any Dart code
+  is compiled — unrelated to the app source changes.
+- Trigger: the workflow installed the latest stable Flutter each run
+  (`channel: stable`, no version pin); a new stable changed the bundled
+  Gradle/Kotlin pins inside flutter_tools and exposed the portal gap.
+
+## Changes (CI workflow only — no app/toolchain version changes)
+
+1. New step "Inject Gradle repositories (fixes Kotlin plugin resolution)":
+   writes `~/.gradle/init.d/inject-repos.gradle.kts` which runs
+   `beforeSettings { pluginManagement { repositories { google();
+   mavenCentral(); gradlePluginPortal() } } }` — the standard Gradle
+   pattern for giving every settings object (app + Flutter included
+   build) access to Maven Central during plugin resolution.
+2. Flutter pinned to current stable 3.50.3 so the toolchain cannot drift
+   between runs again.
+
+Local note: a local build on Gradle 9.5 + Flutter 3.50.x needs the same
+one-time workaround — put the same init script in `~/.gradle/init.d/`.

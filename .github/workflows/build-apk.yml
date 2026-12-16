@@ -28,6 +28,11 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Pinned so the toolchain cannot silently drift between runs
+          # (run #41 broke when a new stable changed the bundled Gradle /
+          # Kotlin pins inside flutter_tools). Bump deliberately after
+          # checking android/gradle wrapper + settings pins still line up.
+          flutter-version: 3.50.3
           cache: true
 
       - name: Verify Java
@@ -67,6 +72,28 @@ jobs:
       - name: Flutter Analyze
         run: flutter analyze --no-pub
         continue-on-error: true
+
+      - name: Inject Gradle repositories (fixes Kotlin plugin resolution)
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/inject-repos.gradle.kts" <<'EOF'
+          // The Flutter tools gradle included build declares no pluginManagement
+          // repositories, so Gradle falls back to the Gradle Plugin Portal only.
+          // The portal does not serve the Kotlin artifacts Gradle 9.5's embedded
+          // Kotlin (2.3.20) needs (kotlin-stdlib, kotlin-gradle-plugins-bom) —
+          // they live on Maven Central. This injects Google + Maven Central
+          // into every settings object (the app build AND the Flutter included
+          // build) so plugin resolution can reach them.
+          beforeSettings {
+              pluginManagement {
+                  repositories {
+                      google()
+                      mavenCentral()
+                      gradlePluginPortal()
+                  }
+              }
+          }
+          EOF
 
       - name: Build Release APK
         run: flutter build apk --release
