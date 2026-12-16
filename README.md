@@ -68,8 +68,6 @@ No WebView, no wrapper, no second backend, no invented endpoints.
    `FIXES_APPLIED.md` Update 7). Guest PDF reports are generated on-device,
    so they work regardless of the backend; the lesion PDF summary still
    requires the extension.
-<<<<<<< HEAD
-=======
 7. **Questionnaire API currently 500s server-side** — `POST
    /api/questionnaire/` crashes for every payload shape (verified live);
    the app falls back to the website's own `/warning-signs/` form, which
@@ -79,7 +77,6 @@ No WebView, no wrapper, no second backend, no invented endpoints.
    them), but `GET /api/auth/me/` does not return them. The app caches
    the last saved profile per user in secure storage and merges it into
    the user state so the profile page stays truthful (Update 8).
->>>>>>> 89412ed (update version 1.2)
 
 ---
 

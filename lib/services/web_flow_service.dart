@@ -250,15 +250,6 @@ class WebFlowService {
     return data;
   }
 
-<<<<<<< HEAD
-  // --------------------------------------------------------------- markers
-
-  /// The pages render this marker (with the server message) when the upload
-  /// is rejected by the skin gate / validation.
-  @visibleForTesting
-  static bool isRejected(String html) =>
-      html.contains('data-i18n="upload.rejected"');
-=======
   /// Warning-signs questionnaire through the site's own /warning-signs/
   /// page — the same scoring the /api/questionnaire/ endpoint would return.
   /// Unanswered questions are simply omitted (radios send nothing), exactly
@@ -313,7 +304,6 @@ class WebFlowService {
   static bool isRejected(String html) =>
       html.contains('data-i18n="upload.rejected"') ||
       html.contains('data-i18n="common.upload_rejected"');
->>>>>>> 89412ed (update version 1.2)
 
   /// The server's own message under the rejection marker (null when absent).
   @visibleForTesting
@@ -815,8 +805,6 @@ class WebFlowService {
     };
   }
 
-<<<<<<< HEAD
-=======
   // ------------------------------------------------- questionnaire parsing
 
   /// Red-flag question ids of the backend questionnaire (the 'RF' group).
@@ -913,7 +901,6 @@ class WebFlowService {
     };
   }
 
->>>>>>> 89412ed (update version 1.2)
   // ------------------------------------------------------------- utilities
 
   /// Strip tags → single-space text (attributes survive as text).

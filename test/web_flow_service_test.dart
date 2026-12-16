@@ -143,8 +143,6 @@ void main() {
       );
     });
 
-<<<<<<< HEAD
-=======
     test('multi page rejection marker (common.upload_rejected) is detected',
         () {
       final html = _fixture('multi_rejected.html');
@@ -157,14 +155,11 @@ void main() {
       );
     });
 
->>>>>>> 89412ed (update version 1.2)
     test('successful pages are not flagged as rejections', () {
       expect(WebFlowService.isRejected(_fixture('guest_result.html')), isFalse);
       expect(WebFlowService.isRejected(_fixture('multi_result.html')), isFalse);
     });
   });
-<<<<<<< HEAD
-=======
 
   group('warning-signs questionnaire result', () {
     test('parses the full-answer result (moderate, 4/14)', () {
@@ -229,7 +224,6 @@ void main() {
       );
     });
   });
->>>>>>> 89412ed (update version 1.2)
 }
 
 /// The 7 HAM10000 class codes (order of the probability list on the report).

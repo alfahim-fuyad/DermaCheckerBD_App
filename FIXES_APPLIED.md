@@ -407,8 +407,6 @@ extension (unchanged, honest friendly errors).
   → parsed NV 78.16% + 7 probabilities + 6 quality checks →
   `/reliability/?reference_id=…` returned the full variant table
   (agreement 100%, 5 transforms, 0 flips).
-<<<<<<< HEAD
-=======
 
 ---
 
@@ -489,4 +487,3 @@ questionnaire fallback with a fresh session.
   multi rejection marker + server message.
 - Live simulation (fresh cookie jar, ABCD-only): POST 200 in 1.8s →
   result parsed (moderate, 4/14, recommendations present).
->>>>>>> 89412ed (update version 1.2)
