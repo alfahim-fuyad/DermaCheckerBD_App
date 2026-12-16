@@ -73,6 +73,15 @@ class _TrackerIndexScreenState extends ConsumerState<TrackerIndexScreen> {
         _error = e.userMessage;
         _loading = false;
       });
+    } catch (_) {
+      // Never leave the tracker hanging on its spinner when something
+      // unexpected fails (payload shape, decode, …).
+      if (!mounted) return;
+      setState(() {
+        _error = T.of(context, 'app.tr.load_failed',
+            'The tracker could not be loaded right now. Please try again.');
+        _loading = false;
+      });
     }
   }
 
@@ -92,7 +101,8 @@ class _TrackerIndexScreenState extends ConsumerState<TrackerIndexScreen> {
     }
     final records = _records;
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      // Theme scaffold background (DcColors.bg) — a transparent scaffold here
+      // rendered the whole page on the black navigator canvas.
       drawer: AppDrawer(current: Routes.tracker),
       appBar: AppBar(
         leading: const DcBackLeading(),
@@ -497,6 +507,15 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
       if (!mounted) return;
       setState(() {
         _error = e.userMessage;
+        _loading = false;
+      });
+    } catch (_) {
+      // Never leave the record detail hanging on its spinner when something
+      // unexpected fails (payload shape, decode, …).
+      if (!mounted) return;
+      setState(() {
+        _error = T.of(context, 'app.tr.load_failed',
+            'The tracker could not be loaded right now. Please try again.');
         _loading = false;
       });
     }

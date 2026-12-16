@@ -222,7 +222,14 @@ class AuthController extends Notifier<AuthState> {
           password: password,
           profile: profile,
         );
-    final token = state.token;
+    // AuthService.signup saved the DRF token to SessionStore and set the
+    // client auth header — read it back so the app is genuinely signed in
+    // right after signup. (Reading `state.token` here kept the state token
+    // null: history, tracker, reliability, multi-image and uploads then all
+    // behaved as signed out — login redirect / guest path — until the user
+    // manually logged in again.)
+    final stored = await SessionStore.getToken();
+    final token = (stored != null && stored.isNotEmpty) ? stored : state.token;
     state = AuthState(token: token, user: user, bootstrapped: true);
   }
 

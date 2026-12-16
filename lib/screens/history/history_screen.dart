@@ -75,6 +75,15 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         _error = e.userMessage;
         _loading = false;
       });
+    } catch (_) {
+      // Never leave the page hanging on its spinner when something
+      // unexpected fails (payload shape, decode, …).
+      if (!mounted) return;
+      setState(() {
+        _error = _t('app.history.load_failed',
+            'Your history could not be loaded right now. Please try again.');
+        _loading = false;
+      });
     }
   }
 

@@ -57,11 +57,17 @@ No WebView, no wrapper, no second backend, no invented endpoints.
 5. **SSE streaming chat** — the website's `/chatbot/message/stream/` is
    session+CSRF based and not exposed via `/api/`; the app uses the regular
    JSON message endpoint (identical replies).
-6. **Guest prediction needs the extension** — signed-out users run the real
-   pipeline through `POST /api/ext/guest/predict/` (backend_extensions). If
-   the extension is not deployed, the scan screen says so honestly and offers
-   Sign In (the logged-in endpoint always works). Guest PDF reports are
-   generated on-device, so they work regardless of the backend.
+6. **Extension-dependent features fall back to the website's own pages** —
+   guest prediction, the standalone reliability check and multi-image
+   comparison normally use `POST /api/ext/guest/predict/`,
+   `/api/ext/reliability/check/` and `/api/ext/multi/compare/`
+   (backend_extensions). When the extension module is NOT deployed on the
+   host (404), the app now drives the site's own `/predict/`, `/reliability/`
+   and `/multi/` pages instead (session + CSRF, identical server-side
+   pipeline — see `lib/services/web_flow_service.dart` and
+   `FIXES_APPLIED.md` Update 7). Guest PDF reports are generated on-device,
+   so they work regardless of the backend; the lesion PDF summary still
+   requires the extension.
 
 ---
 

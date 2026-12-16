@@ -271,3 +271,139 @@ was the only Dart error reported.
   app references foundation helpers (`mapEquals`/`listEquals`/`setEquals`
   /`compute`/`kIsWeb` swept — single occurrence), so no other files are
   touched.
+
+---
+
+# Update 7 — the six reported issues (2026-12-16)
+
+All six user-reported failures were reproduced, root-caused against the
+LIVE backend (`https://dermacheckerbd.hostless.app`) and fixed. No UI/UX
+change anywhere — only the data layer, one background colour and error
+handling were touched. Verified with `flutter analyze` (0 errors /
+0 warnings on Dart 3.14.3 / Flutter 3.50.3), `flutter test`
+(30 passing incl. 7 new parser regression tests; the single failure,
+`auth_google_test`, fails identically on the tree BEFORE these changes —
+pre-existing, unrelated) and a live end-to-end simulation of every fixed
+flow with a fresh session.
+
+## 1. Lesion Follow-up Tracker — page stays black
+
+- Symptom: opening `/tracker` rendered the whole page on a black canvas.
+- Root cause: the tracker index `Scaffold` set
+  `backgroundColor: Colors.transparent`. The theme's scaffold background
+  is `DcColors.bg` (white); a transparent scaffold paints nothing and the
+  opaque route's black navigator canvas shows through. It was the ONLY
+  screen in the app using a transparent scaffold background.
+- Change: `lib/screens/tracker/tracker_screens.dart` — the override is
+  removed, so the screen uses the same theme background as every other
+  screen. Nothing else on the page changed.
+
+## 2. History — not working (records not visible)
+
+- Root cause: `AuthController.signup` never propagated the auth token
+  into app state. `AuthService.signup` saves the DRF token to
+  SessionStore and sets the client header, but the controller read
+  `state.token` (null on a fresh signup) instead. Result: after signing
+  up, `isAuthed` stayed false — the router bounced `/history` (and every
+  other protected page) to the login screen and uploads silently ran the
+  guest path, so users never saw their records.
+- Change: `lib/providers/providers.dart` — `signup` now reads the token
+  back from SessionStore and stores it in `AuthState`. Signing up signs
+  the user in; history, tracker, dashboard and results are reachable
+  immediately (login flow was already correct).
+
+## 3. Prediction Reliability — "temporarily unavailable"
+
+- Root cause (server-side, verified live): the standalone check calls
+  `POST /api/ext/reliability/check/` from the OPTIONAL
+  `backend_extensions/mobile_ext` Django module, which is NOT deployed
+  on the current host — every `/api/ext/…` endpoint answers 404 (the
+  core `/api/…` endpoints answer 403 = alive).
+- Fix (app-side, no server change needed): new
+  `lib/services/web_flow_service.dart` drives the site's OWN
+  `/reliability/` page (session + CSRF, the exact mechanism the
+  forgot-password flow already uses) — it runs the identical
+  ReliabilityService server-side and its report markup is parsed into
+  the same JSON shape the extension endpoint would return (agreement,
+  stable/threshold, original prediction banner, per-variant table with
+  per-transform predictions, flipped classes, confidence spread).
+  `ExtService.reliabilityCheck` now falls back to it when the extension
+  answers 404/501. All parsing anchors on `data-i18n` attribute names,
+  `data-*` attributes and CSS classes — never translated text — so it
+  works in every language the site serves. Rejections (non-skin image)
+  surface the server's own message exactly like the API path.
+
+## 4. Reliability Dashboard — functionality / data loading / UI
+
+- Root cause: same auth bug as #2 — freshly signed-up users hit the
+  dashboard signed-out ("Sign in to see your saved stability checks") or
+  with no reachable data; additionally `_load()` caught only
+  `ApiException`, so any unexpected failure left the screen on its
+  spinner forever.
+- Change: `lib/providers/providers.dart` (token fix) +
+  `lib/screens/reliability/reliability_screens.dart` — `_load` now maps
+  unexpected failures to a friendly retryable error (key
+  `app.rd.load_failed`, Bengali string added to
+  `lib/core/i18n/translations.g.dart`) instead of hanging. The UI itself
+  is untouched.
+
+## 5. Multi-Image Comparison — full workflow fixed
+
+- Root cause: `POST /api/ext/multi/compare/` — same undeployed extension
+  (404) as #3.
+- Fix: `WebFlowService.multiCompareRaw` drives the site's own `/multi/`
+  page (multipart field `images`, 2–6 files, session + CSRF) and parses
+  the report (agreement %, modal class + category, disagreeing count,
+  per-image rows with agrees/disagrees, recommendation) into the exact
+  `MultiImageReport.fromJson` shape — uploads, processing, comparison
+  results and display all work; `ExtService.compare` falls back to it.
+  The multi-image screen itself is unchanged.
+
+## 6. "Temporary service unavailable" when uploading an image
+
+- Root cause (two stacked problems, both fixed):
+  1. Guest uploads go through `POST /api/ext/guest/predict/` — 404
+     (undeployed extension) → "temporarily unavailable".
+  2. Signed-UP users were effectively signed OUT (issue #2), so even
+     "logged-in" users hit the guest path and saw the same message.
+- Fix: (a) the signup token fix routes users onto the working
+  authenticated endpoint (`/api/predictions/upload/`, verified live:
+  201 with the full record); (b) `ExtService.guestPredict` falls back to
+  `WebFlowService.guestPredictRaw`, which drives the site's own
+  `/predict/` page (the same pipeline every website guest uses — skin
+  gate → wrong-input → quality → ResNet50 → reliability), follows the
+  redirect to `/predict/result/REF/`, parses the full report
+  (prediction, 7-class probabilities, quality gauge + 6 checks,
+  reference id, image name) and enriches it with the complete per-variant
+  reliability report from `/reliability/?reference_id=REF` of the SAME
+  saved analysis. The record stays `temporary: true` (in-memory guest
+  session) — nothing reaches any signed-in account's data.
+- Upload reliability: every web-flow request gets one warm-up retry on
+  5xx / transient network failures — the free-tier host 500s on the very
+  first request after idle (observed live), which produced exactly the
+  "temporary service unavailable" experience users reported.
+
+## Extension endpoints — layered behaviour (no regression risk)
+
+The `/api/ext/…` JSON endpoints remain the FIRST choice; the web-flow
+fallback only activates on 404/501 (`ExtService._unavailable`). If the
+optional `backend_extensions/mobile_ext` module is deployed later, the
+app automatically uses it again — `backend_extensions/` ships unchanged.
+The photo-guide quality check keeps its on-device fallback; the lesion
+PDF summary and `POST /api/ext/auth/google/` still require the
+extension (unchanged, honest friendly errors).
+
+## Regression tests
+
+- `test/web_flow_service_test.dart` (new, 7 tests) runs the parsers
+  against REAL page markup captured from the live site
+  (`test/fixtures/*.html`): guest prediction record + probabilities +
+  quality checks, reliability stats + 5-variant table + spread,
+  multi-image stats + rows + recommendation, rejection detection with
+  the server message. The parser entry points are exposed via
+  `@visibleForTesting` (same pattern as `AuthService.debugSetFlowAdapter`).
+- Live simulation (fresh cookie jar, exactly the app's first-run path):
+  GET /predict/ → CSRF → POST image → 302 `/predict/result/3D24871ABD37F15A/`
+  → parsed NV 78.16% + 7 probabilities + 6 quality checks →
+  `/reliability/?reference_id=…` returned the full variant table
+  (agreement 100%, 5 transforms, 0 flips).

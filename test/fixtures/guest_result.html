@@ -1,0 +1,398 @@
+<main id="main" class="app-main">
+    
+<section class="prediction-report">
+  <div class="container-xl report-container">
+    <header class="report-heading">
+      <div>
+        <p class="report-eyebrow"><span data-i18n="result.eyebrow">Saved analysis</span> <span aria-hidden="true">·</span> <span data-i18n="result.single_image">Single image</span></p>
+        <h1 data-i18n="result.title">Prediction result</h1>
+        <p class="report-meta">
+          <span data-i18n="result.reference">Reference</span> <strong>BBAC144641FE88BC</strong>
+          <span aria-hidden="true">·</span>
+          Dec 16, 2026 · 09:34
+        </p>
+      </div>
+      <div class="report-toolbar" aria-label="Report actions" data-i18n-aria="aria.report_actions">
+        <a href="/predict/result/BBAC144641FE88BC/pdf/" class="report-button report-button-primary">
+          <i data-lucide="download" aria-hidden="true"></i>
+          <span data-i18n="result.download_pdf">Download PDF</span>
+        </a>
+        <button type="button" class="report-button" onclick="window.print()">
+          <i data-lucide="printer" aria-hidden="true"></i>
+          <span data-i18n="result.print">Print</span>
+        </button>
+        
+      </div>
+    </header>
+
+    <div class="report-hero-grid">
+      <section class="report-card report-image-card" aria-labelledby="original-image-title">
+        <div class="report-card-heading">
+          <h2 id="original-image-title"><i data-lucide="image" aria-hidden="true"></i> <span data-i18n="result.original_image">Original image</span></h2>
+          
+            <span class="report-quality-chip is-caution">
+              <span data-i18n="result.quality_attention">Image needs attention</span>
+            </span>
+          
+        </div>
+        <div class="report-image-frame">
+          <img src="https://res.cloudinary.com/r0vp9x0h/image/upload/v1/media/uploads/BBAC144641FE88BC_guest_probe3_BBAC144641FE88BC_ndb7ke" alt="Uploaded lesion image: guest_probe3">
+        </div>
+        <div class="report-image-caption">
+          <span>guest_probe3</span>
+          <span data-i18n="result.private_image">Private analysis image</span>
+        </div>
+      </section>
+
+      <section class="report-card report-summary-card" aria-labelledby="prediction-title">
+        <div class="report-category category-benign">
+          
+            <i data-lucide="shield-check" aria-hidden="true"></i>
+          
+          <span data-i18n="result.model_category">Model category:</span> <span data-i18n-category="benign">Benign</span>
+        </div>
+
+        <div class="report-result-line">
+          <div>
+            <p class="report-class-code">NV</p>
+            <h2 id="prediction-title" data-i18n="class-name.nv">Melanocytic Nevi</h2>
+          </div>
+          <div class="report-confidence">
+            <strong>78.2%</strong>
+            <span data-i18n="result.model_confidence">Model confidence</span>
+          </div>
+        </div>
+
+        <p class="report-confidence-note">
+          <i data-lucide="info" aria-hidden="true"></i>
+          <span data-i18n="result.confidence_note">This is the model’s maximum softmax output, not a probability that the result is correct.</span>
+        </p>
+        
+        
+
+        <div class="report-probabilities">
+          <div class="report-section-heading">
+            <h3 data-i18n="result.seven_class_probs">Seven-class probabilities</h3>
+            <span data-i18n="result.model_output">Model output</span>
+          </div>
+          
+            <div class="probability-list">
+              
+                <div class="probability-row">
+                  <div class="probability-label">
+                    <code>NV</code>
+                    <span data-i18n="class-name.nv">Melanocytic Nevi</span>
+                  </div>
+                  <span class="probability-value">78.16%</span>
+                  <div class="probability-track"
+                       role="progressbar"
+                       aria-label="NV model output"
+                       data-i18n-aria="result.probability_aria"
+                       data-i18n-param-code="NV"
+                       aria-valuemin="0"
+                       aria-valuemax="100"
+                       aria-valuenow="78.16">
+                    <span style="width: 78.16%;"></span>
+                  </div>
+                </div>
+              
+                <div class="probability-row">
+                  <div class="probability-label">
+                    <code>MEL</code>
+                    <span data-i18n="class-name.mel">Melanoma</span>
+                  </div>
+                  <span class="probability-value">12.68%</span>
+                  <div class="probability-track"
+                       role="progressbar"
+                       aria-label="MEL model output"
+                       data-i18n-aria="result.probability_aria"
+                       data-i18n-param-code="MEL"
+                       aria-valuemin="0"
+                       aria-valuemax="100"
+                       aria-valuenow="12.68">
+                    <span style="width: 12.68%;"></span>
+                  </div>
+                </div>
+              
+                <div class="probability-row">
+                  <div class="probability-label">
+                    <code>BKL</code>
+                    <span data-i18n="class-name.bkl">Benign Keratosis-like Lesions</span>
+                  </div>
+                  <span class="probability-value">8.90%</span>
+                  <div class="probability-track"
+                       role="progressbar"
+                       aria-label="BKL model output"
+                       data-i18n-aria="result.probability_aria"
+                       data-i18n-param-code="BKL"
+                       aria-valuemin="0"
+                       aria-valuemax="100"
+                       aria-valuenow="8.90">
+                    <span style="width: 8.90%;"></span>
+                  </div>
+                </div>
+              
+                <div class="probability-row">
+                  <div class="probability-label">
+                    <code>BCC</code>
+                    <span data-i18n="class-name.bcc">Basal Cell Carcinoma</span>
+                  </div>
+                  <span class="probability-value">0.12%</span>
+                  <div class="probability-track"
+                       role="progressbar"
+                       aria-label="BCC model output"
+                       data-i18n-aria="result.probability_aria"
+                       data-i18n-param-code="BCC"
+                       aria-valuemin="0"
+                       aria-valuemax="100"
+                       aria-valuenow="0.12">
+                    <span style="width: 0.12%;"></span>
+                  </div>
+                </div>
+              
+                <div class="probability-row">
+                  <div class="probability-label">
+                    <code>VASC</code>
+                    <span data-i18n="class-name.vasc">Vascular Lesions</span>
+                  </div>
+                  <span class="probability-value">0.10%</span>
+                  <div class="probability-track"
+                       role="progressbar"
+                       aria-label="VASC model output"
+                       data-i18n-aria="result.probability_aria"
+                       data-i18n-param-code="VASC"
+                       aria-valuemin="0"
+                       aria-valuemax="100"
+                       aria-valuenow="0.10">
+                    <span style="width: 0.10%;"></span>
+                  </div>
+                </div>
+              
+                <div class="probability-row">
+                  <div class="probability-label">
+                    <code>AKIEC</code>
+                    <span data-i18n="class-name.akiec">Actinic Keratoses / Bowen&#x27;s Disease</span>
+                  </div>
+                  <span class="probability-value">0.03%</span>
+                  <div class="probability-track"
+                       role="progressbar"
+                       aria-label="AKIEC model output"
+                       data-i18n-aria="result.probability_aria"
+                       data-i18n-param-code="AKIEC"
+                       aria-valuemin="0"
+                       aria-valuemax="100"
+                       aria-valuenow="0.03">
+                    <span style="width: 0.03%;"></span>
+                  </div>
+                </div>
+              
+                <div class="probability-row">
+                  <div class="probability-label">
+                    <code>DF</code>
+                    <span data-i18n="class-name.df">Dermatofibroma</span>
+                  </div>
+                  <span class="probability-value">0.01%</span>
+                  <div class="probability-track"
+                       role="progressbar"
+                       aria-label="DF model output"
+                       data-i18n-aria="result.probability_aria"
+                       data-i18n-param-code="DF"
+                       aria-valuemin="0"
+                       aria-valuemax="100"
+                       aria-valuenow="0.01">
+                    <span style="width: 0.01%;"></span>
+                  </div>
+                </div>
+              
+            </div>
+            <!-- Interactive Chart.js doughnut visualisation of the same
+                 probabilities. The bars above remain as the accessible
+                 fallback (works without JS, screen-reader friendly). -->
+            <div class="report-chart-wrap mt-3">
+          <canvas id="probabilityChart" height="220"
+                       aria-label="Interactive doughnut chart of seven-class probabilities" data-i18n-aria="chart.doughnut_aria"
+                      role="img"></canvas>
+            </div>
+          
+        </div>
+
+        <div class="report-backend">
+          <span data-i18n="result.inference_backend">Inference backend</span>
+          <code>keras</code>
+        </div>
+      </section>
+    </div>
+
+    
+
+    <div class="report-evidence-grid">
+      
+        <section class="report-card report-evidence-card" aria-labelledby="quality-title">
+          <div class="report-evidence-heading">
+            <div class="report-heading-icon"><i data-lucide="scan-line" aria-hidden="true"></i></div>
+            <div>
+              <h2 id="quality-title" data-i18n="result.quality_title">Image quality</h2>
+              <p data-i18n="result.quality_caption">Capture checks based on image heuristics</p>
+            </div>
+            
+              <div class="quality-gauge is-caution"
+                   style="--quality-score: 85.0%;"
+                   role="img"
+                    aria-label="Image quality score 85 out of 100"
+                    data-i18n-aria="result.quality_score" data-i18n-param-score="85">
+                <span><strong>85</strong><small>/100</small></span>
+              </div>
+            
+          </div>
+
+          <div class="report-quality-status is-caution">
+            
+              <i data-lucide="alert-circle" aria-hidden="true"></i> <span data-i18n="result.quality_attention_status">Some image checks need attention</span>
+            
+          </div>
+
+          <div class="quality-check-list">
+            
+              <div class="quality-check ">
+                <span class="quality-check-icon">
+                  <i data-lucide="check" aria-hidden="true"></i>
+                </span>
+                <div>
+                   <strong><span data-i18n="quality.label.resolution">Resolution</span></strong>
+                   <p data-quality-name="resolution" data-quality-message="Adequate: 1300x956px.">Adequate: 1300x956px.</p>
+                   
+                </div>
+              </div>
+            
+              <div class="quality-check ">
+                <span class="quality-check-icon">
+                  <i data-lucide="check" aria-hidden="true"></i>
+                </span>
+                <div>
+                   <strong><span data-i18n="quality.label.blur">Sharpness</span></strong>
+                   <p data-quality-name="blur" data-quality-message="Laplacian variance = 1483.9 (threshold 100). Sharp enough.">Laplacian variance = 1483.9 (threshold 100). Sharp enough.</p>
+                   
+                </div>
+              </div>
+            
+              <div class="quality-check ">
+                <span class="quality-check-icon">
+                  <i data-lucide="check" aria-hidden="true"></i>
+                </span>
+                <div>
+                   <strong><span data-i18n="quality.label.brightness">Brightness</span></strong>
+                   <p data-quality-name="brightness" data-quality-message="Mean intensity = 95.7. OK.">Mean intensity = 95.7. OK.</p>
+                   
+                </div>
+              </div>
+            
+              <div class="quality-check is-failed">
+                <span class="quality-check-icon">
+                  <i data-lucide="x" aria-hidden="true"></i>
+                </span>
+                <div>
+                   <strong><span data-i18n="quality.label.exposure">Exposure</span></strong>
+                   <p data-quality-name="exposure" data-quality-message="Clipped pixels: 0.2% highlights, 9.1% shadows. Some detail lost.">Clipped pixels: 0.2% highlights, 9.1% shadows. Some detail lost.</p>
+                   <small data-quality-name="exposure" data-quality-suggestion="Adjust lighting so highlights and shadows keep detail.">Adjust lighting so highlights and shadows keep detail.</small>
+                </div>
+              </div>
+            
+              <div class="quality-check ">
+                <span class="quality-check-icon">
+                  <i data-lucide="check" aria-hidden="true"></i>
+                </span>
+                <div>
+                   <strong><span data-i18n="quality.label.aspect">Framing</span></strong>
+                   <p data-quality-name="aspect" data-quality-message="Aspect ratio = 1.36. OK.">Aspect ratio = 1.36. OK.</p>
+                   
+                </div>
+              </div>
+            
+              <div class="quality-check ">
+                <span class="quality-check-icon">
+                  <i data-lucide="check" aria-hidden="true"></i>
+                </span>
+                <div>
+                   <strong><span data-i18n="quality.label.skin_plausibility">Looks like skin?</span></strong>
+                   <p data-quality-name="skin_plausibility" data-quality-message="Skin-tone pixels ≈ 70.9%. Plausible.">Skin-tone pixels ≈ 70.9%. Plausible.</p>
+                   
+                </div>
+              </div>
+            
+          </div>
+          <p class="report-footnote" data-i18n="result.quality_footnote">This score is a heuristic, not a medical suitability certificate.</p>
+        </section>
+      
+
+      
+        <section class="report-card report-evidence-card" aria-labelledby="reliability-title">
+          <div class="report-evidence-heading">
+            <div class="report-heading-icon"><i data-lucide="activity" aria-hidden="true"></i></div>
+            <div>
+              <h2 id="reliability-title" data-i18n="result.stability_title">Prediction stability</h2>
+              <p data-i18n="result.stability_caption">Consistency across mild image transformations</p>
+            </div>
+          </div>
+
+          
+            <div class="reliability-score-row">
+              <div>
+                <strong class="reliability-score">100%</strong>
+                <span data-i18n="result.agreement_variants">Agreement across variants</span>
+              </div>
+              <span class="reliability-status is-pass">
+                <span data-i18n="result.stable">Stable</span>
+              </span>
+            </div>
+            <div class="reliability-track"
+                 role="progressbar"
+                 aria-label="Agreement across transformed images"
+                 data-i18n-aria="result.agreement_aria"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="100">
+              <span style="width: 100.0%;"></span>
+            </div>
+            <div class="reliability-stats">
+              
+                <div><strong>78.3%</strong><span data-i18n="result.original_confidence">Original confidence</span></div>
+              
+              <div><strong>5</strong><span data-i18n="result.variants_tested">Variants tested</span></div>
+              <div><strong>0</strong><span data-i18n="result.class_changes">Class changes</span></div>
+            </div>
+            
+              <p class="reliability-consistent"><i data-lucide="check" aria-hidden="true"></i> <span data-i18n="result.consistent_note">The top-class output stayed consistent in these tests.</span></p>
+            
+          
+          <p class="report-footnote" data-i18n="result.stability_footnote">Agreement describes model stability, not accuracy or medical correctness.</p>
+        </section>
+      
+    </div>
+
+    <aside class="report-disclaimer">
+      <span class="report-disclaimer-icon"><i data-lucide="alert-triangle" aria-hidden="true"></i></span>
+      <div>
+        <h2 data-i18n="result.important_limitations">Important limitations</h2>
+        <p data-i18n="result.limitations_p1">This experimental research prototype is not a medical diagnostic tool. The model can be wrong even when confidence and stability are high.</p>
+        <p data-i18n="result.limitations_p2">Consult a qualified dermatologist for assessment. If a lesion is changing, bleeding, growing, or painful, do not delay professional care based on this result.</p>
+      </div>
+    </aside>
+
+    <nav class="report-bottom-actions" aria-label="Next steps" data-i18n-aria="result.next_steps_aria">
+      <a href="/predict/" class="report-button report-button-primary">
+        <i data-lucide="refresh-cw" aria-hidden="true"></i> <span data-i18n="result.analyze_another">Analyze another image</span>
+      </a>
+      <a href="/disease/nv/" class="report-button">
+        <i data-lucide="book-open" aria-hidden="true"></i> <span data-i18n="result.disease_details">Disease details &amp; care guide</span>
+      </a>
+      <a href="/reliability/?reference_id=BBAC144641FE88BC" class="report-button">
+        <i data-lucide="activity" aria-hidden="true"></i> <span data-i18n="result.reliability_check">Reliability check</span>
+      </a>
+      <a href="/multi/" class="report-button">
+        <i data-lucide="layers" aria-hidden="true"></i> <span data-i18n="result.compare_images">Compare images</span>
+      </a>
+    </nav>
+  </div>
+</section>
+
+  

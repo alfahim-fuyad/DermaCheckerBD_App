@@ -4,8 +4,10 @@
 ///
 /// These endpoints are provided by the OPTIONAL Django extension module
 /// shipped in `backend_extensions/` (see docs/BACKEND_EXTENSIONS.md). When it
-/// is not deployed the app surfaces a clear, honest message instead of faking
-/// data.
+/// is not deployed the service FALLS BACK to the website's own /predict/,
+/// /reliability/ and /multi/ pages (see web_flow_service.dart) — they run the
+/// identical pipeline server-side and are open to every visitor, so the
+/// features keep working instead of surfacing "temporarily unavailable".
 library;
 
 import 'package:dio/dio.dart';
@@ -15,8 +17,10 @@ import '../core/network/api_client.dart';
 import '../core/network/api_exception.dart';
 import '../models/app_models.dart';
 import '../models/prediction_models.dart';
+import 'web_flow_service.dart';
 
-/// Raised when the backend extension is not deployed (404/501 from the API).
+/// Raised when neither the backend extension NOR the website fallback can
+/// serve the feature.
 class ExtensionUnavailable implements Exception {
   ExtensionUnavailable(this.feature);
 
@@ -34,6 +38,9 @@ class ExtService {
   ExtService(this._client);
 
   final ApiClient _client;
+
+  /// Website HTML-flow fallback (same pipeline, session + CSRF).
+  final WebFlowService _web = WebFlowService();
 
   String get _extBase => AppConfig.extBaseUrl;
 
@@ -63,7 +70,13 @@ class ExtService {
       );
       return MultiImageReport.fromJson(data);
     } on ApiException catch (e) {
-      if (_unavailable(e) != null) throw ExtensionUnavailable('Multi-image comparison');
+      if (_unavailable(e) != null) {
+        // Extension not deployed — the website's /multi/ page runs the exact
+        // same MultiImageService comparison.
+        return MultiImageReport.fromJson(
+          await _web.multiCompareRaw(filePaths: filePaths),
+        );
+      }
       rethrow;
     }
   }
@@ -86,7 +99,11 @@ class ExtService {
       );
       return data;
     } on ApiException catch (e) {
-      if (_unavailable(e) != null) throw ExtensionUnavailable('The AI Reliability Check');
+      if (_unavailable(e) != null) {
+        // Extension not deployed — the website's /reliability/ page runs the
+        // exact same ReliabilityService (skin gate + transforms).
+        return await _web.reliabilityCheckRaw(filePath: filePath);
+      }
       rethrow;
     }
   }
@@ -142,7 +159,12 @@ class ExtService {
       return PredictionRecord.fromJson(data);
     } on ApiException catch (e) {
       if (_unavailable(e) != null) {
-        throw ExtensionUnavailable('Guest Mode prediction');
+        // Extension not deployed — the website's /predict/ page runs the
+        // same real pipeline for every visitor; the record stays temporary
+        // (nothing reaches the signed-in account's data).
+        return PredictionRecord.fromJson(
+          await _web.guestPredictRaw(filePath: filePath, imageName: imageName),
+        );
       }
       rethrow;
     }

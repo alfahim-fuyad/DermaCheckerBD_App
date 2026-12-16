@@ -1,0 +1,180 @@
+<main id="main" class="app-main">
+    
+<section class="section">
+  <div class="container-xl" style="max-width: 56rem;">
+    <span class="app-badge mb-3"><i data-lucide="scan-search" style="width:14px;height:14px;"></i> <span data-i18n="predict.eyebrow">Skin image prediction</span></span>
+    <h1 class="mb-2" data-i18n="predict.title">Upload a skin lesion image</h1>
+    <p class="text-muted" data-i18n="predict.subtitle">For better predictions, use dermoscopic images. This system is for research purposes only and is not a medical diagnostic tool. Always consult a qualified dermatologist.</p>
+    <hr class="my-4">
+
+    
+      <div class="medical-disclaimer mb-4">
+        <p class="mb-1"><strong><i data-lucide="alert-triangle" style="width:16px;height:16px;vertical-align:-2px;"></i> <span data-i18n="upload.rejected">Upload rejected</span></strong></p>
+        <p class="mb-1" data-i18n-server>This image was classified as non-skin. Please upload a clear photo of a skin lesion to continue.</p>
+        
+        
+      </div>
+    
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="app-card">
+          <form method="post" enctype="multipart/form-data" id="uploadForm">
+            <input type="hidden" name="csrfmiddlewaretoken" value="JSGWL0EoxJxLz94ghu3Aqg4WSvirySbJe43koDWWespKVoGAJ8qPxpiUbX0gvLGm">
+
+            <div class="upload-area" id="dropZone" aria-label="Image upload area" data-i18n-aria="aria.image_upload_area" tabindex="0" role="group">
+              <div data-upload-empty>
+                <div class="upload-icon"><i data-lucide="upload-cloud"></i></div>
+                <p class="fw-semibold mb-1" data-i18n="predict.drop_text">Drag &amp; drop a skin lesion image</p>
+                <p class="upload-hint mb-2" data-i18n="predict.drop_hint">or click to browse · JPG, PNG, WEBP · max 10 MB</p>
+                <p class="upload-hint mt-2 mb-0"><i data-lucide="camera" style="width:14px;height:14px;vertical-align:-2px;"></i> <span data-i18n="predict.camera_hint">On mobile, this will offer camera capture.</span></p>
+              </div>
+              <div class="upload-selected" data-upload-selected hidden>
+                <div class="upload-inline-preview"><img data-upload-preview alt="Selected lesion preview"></div>
+                <div class="upload-file-details">
+                  <span class="upload-status" data-upload-status role="status"></span>
+                  <strong class="upload-file-name" data-upload-filename></strong>
+                  <div class="upload-actions">
+                    <button type="button" class="btn app-btn-outline-primary btn-sm" data-upload-replace>
+                      <i data-lucide="refresh-cw" aria-hidden="true"></i><span data-i18n="upload.replace">Replace</span>
+                    </button>
+                    <button type="button" class="btn app-btn-outline-danger btn-sm" data-upload-remove>
+                      <i data-lucide="x" aria-hidden="true"></i><span data-i18n="upload.remove">Remove</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <p class="upload-error mb-0" data-upload-error role="alert" hidden></p>
+              <input type="file" name="image" id="imageInput" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
+
+            <div class="mt-3">
+              <label class="app-form-label" for="id_image_name" data-i18n="predict.image_name">Image name</label>
+              <input type="text" name="image_name" value="probe_test" class="form-control" autocomplete="off" placeholder="Enter an image name" maxlength="255" id="id_image_name">
+              
+              <div class="form-text" data-i18n="predict.image_name_help">Used to label the saved image in your history.</div>
+            </div>
+
+            <div class="privacy-note mt-3">
+              <i data-lucide="lock"></i>
+              <span data-i18n="predict.privacy_note">Image is processed by the Django backend. Not sent to the chatbot API.</span>
+            </div>
+
+            <button type="submit" class="btn app-btn-primary mt-4 w-100" id="submitBtn" disabled>
+              <i data-lucide="activity" style="width:16px;height:16px;"></i>
+              <span id="submitLabel" data-i18n="predict.submit">Check image quality &amp; analyze</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="app-card mb-3">
+          <h3 class="h6" data-i18n="predict.classes_title">Supported lesion categories</h3>
+          <p class="text-muted small mb-2" data-i18n="predict.classes_sub">Predictions include both malignant and benign categories.</p>
+          <ul class="list-unstyled small mb-0">
+            
+              <li class="d-flex justify-content-between border-bottom py-1">
+                <code>akiec</code>
+                <span class="text-muted" data-i18n="class-name.akiec">Actinic Keratoses / Bowen&#x27;s Disease</span>
+              </li>
+            
+              <li class="d-flex justify-content-between border-bottom py-1">
+                <code>bcc</code>
+                <span class="text-muted" data-i18n="class-name.bcc">Basal Cell Carcinoma</span>
+              </li>
+            
+              <li class="d-flex justify-content-between border-bottom py-1">
+                <code>bkl</code>
+                <span class="text-muted" data-i18n="class-name.bkl">Benign Keratosis-like Lesions</span>
+              </li>
+            
+              <li class="d-flex justify-content-between border-bottom py-1">
+                <code>df</code>
+                <span class="text-muted" data-i18n="class-name.df">Dermatofibroma</span>
+              </li>
+            
+              <li class="d-flex justify-content-between border-bottom py-1">
+                <code>mel</code>
+                <span class="text-muted" data-i18n="class-name.mel">Melanoma</span>
+              </li>
+            
+              <li class="d-flex justify-content-between border-bottom py-1">
+                <code>nv</code>
+                <span class="text-muted" data-i18n="class-name.nv">Melanocytic Nevi</span>
+              </li>
+            
+              <li class="d-flex justify-content-between border-bottom py-1">
+                <code>vasc</code>
+                <span class="text-muted" data-i18n="class-name.vasc">Vascular Lesions</span>
+              </li>
+            
+          </ul>
+        </div>
+        <div class="medical-disclaimer">
+          <strong data-i18n="upload.important">Important:</strong> <span data-i18n="upload.disclaimer_body">a high confidence score does not mean the prediction is medically correct. This system is developed for educational/research purposes and is not a medical diagnostic tool. Consult a qualified dermatologist or healthcare professional for proper evaluation.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Prediction loading overlay — shown when the form is submitted.
+     The browser cannot know the actual backend progress because the
+     upload POST is synchronous; we use an honest indeterminate stepper
+     that advances only through clearly-labelled stages and never
+     claims '100% complete' until the response actually arrives. -->
+<div id="predictionOverlay" class="prediction-overlay" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
+  <div class="prediction-overlay-card">
+    <div class="prediction-overlay-scan" aria-hidden="true">
+      <img class="prediction-overlay-image" id="predictionScanImage" alt="">
+      <div class="prediction-overlay-scan-line"></div>
+    </div>
+    <h2 id="overlayTitle" class="h5 mb-1" data-i18n="overlay.title">Analyzing your skin image</h2>
+    <p class="text-muted small mb-4" data-i18n="overlay.subtitle">Please keep this tab open. This usually takes a few seconds.</p>
+
+    <ol class="prediction-stages" id="predictionStages">
+      <li class="prediction-stage is-active" data-stage="1">
+        <span class="prediction-stage-num">1</span>
+        <span class="prediction-stage-label">
+          <strong data-i18n="overlay.stage1.title">Preparing model input</strong>
+          <small data-i18n="overlay.stage1.sub">Converting, resizing, normalizing pixels</small>
+        </span>
+        <span class="prediction-stage-spinner" aria-hidden="true"></span>
+      </li>
+      <li class="prediction-stage" data-stage="2">
+        <span class="prediction-stage-num">2</span>
+        <span class="prediction-stage-label">
+          <strong data-i18n="overlay.stage2.title">Running ResNet50 inference</strong>
+          <small data-i18n="overlay.stage2.sub">Forward pass through the model</small>
+        </span>
+        <span class="prediction-stage-spinner" aria-hidden="true"></span>
+      </li>
+      <li class="prediction-stage" data-stage="3">
+        <span class="prediction-stage-num">3</span>
+        <span class="prediction-stage-label">
+          <strong data-i18n="overlay.stage3.title">Calculating class probabilities</strong>
+          <small data-i18n="overlay.stage3.sub">Across 7 supported categories</small>
+        </span>
+        <span class="prediction-stage-spinner" aria-hidden="true"></span>
+      </li>
+      <li class="prediction-stage" data-stage="4">
+        <span class="prediction-stage-num">4</span>
+        <span class="prediction-stage-label">
+          <strong data-i18n="overlay.stage4.title">Preparing visual report</strong>
+          <small data-i18n="overlay.stage4.sub">Saving record, building report URL</small>
+        </span>
+        <span class="prediction-stage-spinner" aria-hidden="true"></span>
+      </li>
+    </ol>
+
+    <div class="prediction-overlay-disclaimer" role="status">
+      <i data-lucide="info" style="width:14px;height:14px;vertical-align:-2px;"></i>
+      <span data-i18n="overlay.disclaimer">The progress indicators are illustrative. Actual completion is detected only when the server responds.</span>
+    </div>
+  </div>
+</div>
+
+
+
+  

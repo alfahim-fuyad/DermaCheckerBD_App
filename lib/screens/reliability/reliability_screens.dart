@@ -413,6 +413,15 @@ class _ReliabilityDashboardScreenState
         _error = e.userMessage;
         _loading = false;
       });
+    } catch (_) {
+      // Never leave the dashboard hanging on its spinner when something
+      // unexpected fails (payload shape, decode, …).
+      if (!mounted) return;
+      setState(() {
+        _error = _t('app.rd.load_failed',
+            'The reliability dashboard could not be loaded right now. Please try again.');
+        _loading = false;
+      });
     }
   }
 
