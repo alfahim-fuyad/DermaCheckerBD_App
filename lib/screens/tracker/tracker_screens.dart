@@ -57,14 +57,18 @@ class _TrackerIndexScreenState extends ConsumerState<TrackerIndexScreen> {
       });
       return;
     }
+    // Sign-in hand-off: back to the spinner until the records arrive.
+    if (mounted) setState(() => _loading = true);
     try {
       final records =
           await ref.read(trackerServiceProvider).list(token: auth.token!);
+      if (!mounted) return;
       setState(() {
         _records = records;
         _loading = false;
       });
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.userMessage;
         _loading = false;
@@ -165,7 +169,7 @@ class _TrackerIndexScreenState extends ConsumerState<TrackerIndexScreen> {
                                                 BorderRadius.circular(999),
                                           ),
                                           child: Text(
-                                            '${r.photoCount} ${t('tr.photos', 'photo')}${r.photoCount == 1 ? '' : 's'}',
+                                            '${r.photoCount} ${r.photoCount == 1 ? t('tr.photo_one', 'photo') : t('tr.photos', 'photos')}',
                                             style: DcType.xs(
                                                 weight: FontWeight.w600),
                                           ),
@@ -226,6 +230,18 @@ class _TrackerCreateScreenState extends ConsumerState<TrackerCreateScreen> {
   String? _photoPath;
   bool _saving = false;
   String? _error;
+
+  /// The backend requires a label — keep Create disabled until there is one.
+  bool get _labelValid => _label.text.trim().isNotEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    // Rebuild on label edits so the Create button enables/disables live.
+    _label.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
 
   Future<void> _pickPhoto() async {
     final path = await ImagePickerBridge().pickFromGallery(context);
@@ -336,7 +352,14 @@ class _TrackerCreateScreenState extends ConsumerState<TrackerCreateScreen> {
                                   child: SizedBox(
                                     height: 140,
                                     child: Image.file(File(_photoPath!),
-                                        fit: BoxFit.cover),
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => Container(
+                                          height: 140,
+                                          color: DcColors.bgSoft,
+                                          child: const Icon(
+                                              Icons.broken_image_outlined,
+                                              color: DcColors.textLight),
+                                        )),
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -381,7 +404,7 @@ class _TrackerCreateScreenState extends ConsumerState<TrackerCreateScreen> {
                           label: _saving
                               ? t('app.trc.creating', 'Creating…')
                               : t('trc.create', 'Create record'),
-                          onPressed: _saving ? null : _save,
+                          onPressed: (_saving || !_labelValid) ? null : _save,
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -428,6 +451,15 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
   String _date = '';
   String? _photoPath;
 
+  /// Tracker photos sit behind the same backend as prediction images —
+  /// send the session token along (harmless when media is public).
+  Map<String, String> get _imageHeaders {
+    final token = ref.read(authProvider).token;
+    return (token == null || token.isEmpty)
+        ? const <String, String>{}
+        : <String, String>{'Authorization': 'Token $token'};
+  }
+
   @override
   void initState() {
     super.initState();
@@ -437,16 +469,32 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
 
   Future<void> _load() async {
     final auth = ref.read(authProvider);
+    if (!auth.isAuthed) {
+      // Deep link opened while signed out — build() renders the login gate;
+      // never touch a null token here.
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+    // Sign-in hand-off: go back to the spinner until the record arrives,
+    // so the error state never flashes in between.
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final lesion = await ref.read(trackerServiceProvider).detail(
             token: auth.token!,
             lesionId: widget.lesionId,
           );
+      if (!mounted) return;
       setState(() {
         _lesion = lesion;
         _loading = false;
       });
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.userMessage;
         _loading = false;
@@ -474,10 +522,10 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
             note: _note.text.trim(),
           );
       _note.clear();
-      _photoPath = null;
+      if (mounted) setState(() => _photoPath = null);
       await _load();
     } on ApiException catch (e) {
-      setState(() => _error = e.userMessage);
+      if (mounted) setState(() => _error = e.userMessage);
     } finally {
       if (mounted) setState(() => _savingPhoto = false);
     }
@@ -582,6 +630,14 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
   @override
   Widget build(BuildContext context) {
     String t(String k, String v) => T.of(context, k, v);
+    if (!ref.watch(authProvider).isAuthed) {
+      // Same unified gate as the tracker index — deep links land here too.
+      return LoginGate(
+        feature: 'the lesion tracker',
+        onAuthenticated: _load,
+        child: const SizedBox.shrink(),
+      );
+    }
     if (_loading) {
       return Scaffold(
         appBar: AppBar(),
@@ -652,7 +708,8 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
                     final picked = await showDatePicker(
                       context: context,
                       initialDate: DateTime.tryParse(_date) ?? DateTime.now(),
-                      firstDate: DateTime(2024),
+                      // Follow-up photos can be older than the app itself.
+                      firstDate: DateTime(2020),
                       lastDate: DateTime.now().add(const Duration(days: 1)),
                     );
                     if (picked != null) {
@@ -700,7 +757,14 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
                                 child: SizedBox(
                                   height: 130,
                                   child: Image.file(File(_photoPath!),
-                                      fit: BoxFit.cover),
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Container(
+                                        height: 130,
+                                        color: DcColors.bgSoft,
+                                        child: const Icon(
+                                            Icons.broken_image_outlined,
+                                            color: DcColors.textLight),
+                                      )),
                                 ),
                               ),
                               const SizedBox(height: 6),
@@ -775,6 +839,7 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
                             child: Image.network(
                               absolutizeUrl(p.imageUrl, base),
                               fit: BoxFit.cover,
+                              headers: _imageHeaders,
                               errorBuilder: (_, __, ___) => Container(
                                 color: DcColors.bgSoft,
                                 child: const Icon(Icons.image_outlined,
@@ -811,6 +876,7 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
                                 absolutizeUrl(first.imageUrl, base),
                                 height: 130,
                                 fit: BoxFit.cover,
+                                headers: _imageHeaders,
                                 errorBuilder: (_, __, ___) => Container(
                                   height: 130,
                                   color: DcColors.bgSoft,
@@ -835,6 +901,7 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
                                 absolutizeUrl(last.imageUrl, base),
                                 height: 130,
                                 fit: BoxFit.cover,
+                                headers: _imageHeaders,
                                 errorBuilder: (_, __, ___) => Container(
                                   height: 130,
                                   color: DcColors.bgSoft,

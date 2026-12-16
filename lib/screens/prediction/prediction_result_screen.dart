@@ -83,18 +83,21 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
       final record = await ref
           .read(predictionServiceProvider)
           .detail(token: auth.token!, referenceId: widget.referenceId);
+      if (!mounted) return;
       setState(() {
         _record = record;
         _guest = false;
         _loading = false;
       });
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.userMessage;
         _loading = false;
       });
     } catch (_) {
       // Never leave the spinner running on an unexpected failure.
+      if (!mounted) return;
       setState(() {
         _error = T.of(context, 'app.result.not_found',
             'Prediction not found.');
@@ -363,7 +366,7 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
                 children: [
                   Container(
                     width: double.infinity,
-                    constraints: const BoxConstraints(minHeight: 220),
+                    height: 280,
                     decoration: BoxDecoration(
                       color: const Color(0xFFEAF0EF),
                       borderRadius: BorderRadius.circular(DcRadii.md),
@@ -400,19 +403,11 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
                 ),
               ),
 
-            // Quality + reliability evidence grid.
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _QualityCard(record: r),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: _ReliabilityCard(record: r),
-                ),
-              ],
-            ),
+            // Quality + reliability evidence — stacked (each card needs the
+            // full report width to stay readable on a phone).
+            _QualityCard(record: r),
+            const SizedBox(height: 14),
+            _ReliabilityCard(record: r),
             const SizedBox(height: 14),
 
             // Important limitations.
@@ -725,21 +720,60 @@ class _SummaryCard extends StatelessWidget {
           const SizedBox(height: 14),
           SizedBox(
             height: 210,
-            child: PieChart(
-              PieChartData(
-                sectionsSpace: 2,
-                centerSpaceRadius: 55,
-                sections: probs
-                    .map(
-                      (e) => PieChartSectionData(
-                        value: e.value <= 0 ? 0.005 : e.value,
-                        color: kClassChartColors[e.key] ?? DcColors.primary,
-                        radius: 34,
-                        showTitle: false,
+            width: double.infinity,
+            // Doughnut with the top class summarised in the empty center.
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                PieChart(
+                  PieChartData(
+                    sectionsSpace: 2,
+                    centerSpaceRadius: 55,
+                    sections: probs
+                        .map(
+                          (e) => PieChartSectionData(
+                            value: e.value <= 0 ? 0.005 : e.value,
+                            color:
+                                kClassChartColors[e.key] ?? DcColors.primary,
+                            radius: 34,
+                            showTitle: false,
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      probs.first.key.toUpperCase(),
+                      style: DcType.heading(
+                        18,
+                        weight: FontWeight.w800,
+                        color: DcColors.reportInk,
+                        letterSpacing: 0.3,
                       ),
-                    )
-                    .toList(),
-              ),
+                    ),
+                    Text(
+                      (probs.first.value * 100).toStringAsFixed(1),
+                      style: TextStyle(
+                        fontFamily: DcType.monoFamily,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: DcColors.reportTealDark,
+                      ),
+                    ),
+                    Text(
+                      t('result.model_confidence', 'MODEL CONFIDENCE'),
+                      style: DcType.xs(
+                        color: DcColors.reportMuted,
+                        weight: FontWeight.w800,
+                        size: 7.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 8),

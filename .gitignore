@@ -15,3 +15,10 @@ coverage/
 *.iml
 .idea/
 .vscode/
+
+# Python caches (Django extension API)
+__pycache__/
+*.pyc
+
+# Gradle build cache inside android/
+android/.gradle/

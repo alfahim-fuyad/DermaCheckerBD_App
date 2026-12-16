@@ -44,8 +44,15 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
 
   final Map<String, String> _answers = {};
   QuestionnaireResult? _result;
+
+  /// Snapshot of the answers that produced [_result] — lets the UI flag a
+  /// stale result once the user changes any answer afterwards.
+  Map<String, String>? _evaluatedAnswers;
+  final GlobalKey _resultKey = GlobalKey();
   bool _submitting = false;
   String? _error;
+
+  bool get _staleResult => _result != null && !mapEquals(_evaluatedAnswers, _answers);
 
   Future<void> _evaluate() async {
     setState(() {
@@ -57,15 +64,31 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
         AppLanguage.bn => 'bn',
         _ => 'en',
       };
+      final snapshot = Map<String, String>.from(_answers);
       final resp = await ref.read(questionnaireServiceProvider).evaluate(
             answers: _answers,
             language: lang,
           );
+      if (!mounted) return;
       setState(() {
         _result = resp.result;
+        _evaluatedAnswers = snapshot;
         _submitting = false;
       });
+      // The result card renders below the questionnaire — bring it on
+      // screen so the user actually sees it appear.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _resultKey.currentContext;
+        if (ctx != null && mounted) {
+          Scrollable.ensureVisible(
+            ctx,
+            duration: const Duration(milliseconds: 450),
+            curve: Curves.easeOutCubic,
+          );
+        }
+      });
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.userMessage;
         _submitting = false;
@@ -77,7 +100,7 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
   Widget build(BuildContext context) {
     String t(String k, String v) => T.of(context, k, v);
     final result = _result;
-    final unanswered = _answers.length;
+    final answered = _answers.length;
 
     return Scaffold(
       drawer: AppDrawer(current: Routes.warningSigns),
@@ -124,10 +147,24 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
                     onAnswer: (v) => setState(() => _answers[id] = v),
                   ),
                 const SizedBox(height: 14),
-                Text(
-                  t('app.q.answered', '{n}/10 answered')
-                      .replaceAll('{n}', '$unanswered'),
-                  style: DcType.xs(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          value: answered / _questionIds.length,
+                          minHeight: 6,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      t('app.q.answered', '{n}/10 answered')
+                          .replaceAll('{n}', '$answered'),
+                      style: DcType.xs(),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 DcButton.primary(
@@ -146,7 +183,27 @@ class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
           ),
           if (result != null) ...[
             const SizedBox(height: 20),
+            if (_staleResult)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.info_outline_rounded,
+                        size: 15, color: DcColors.warning),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        t('app.q.stale_result',
+                            'Answers changed since this evaluation — press "Evaluate my answers" again to refresh the result.'),
+                        style: DcType.xs(color: DcColors.warning),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             AppCard(
+              key: _resultKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
