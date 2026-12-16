@@ -137,24 +137,3 @@ class PageHeader extends StatelessWidget {
     );
   }
 }
-
-/// Divider row with "or continue with email" (auth screens).
-class OrDivider extends StatelessWidget {
-  const OrDivider({super.key, this.label = 'or continue with email'});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Expanded(child: Divider()),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(label, style: DcType.xs()),
-        ),
-        const Expanded(child: Divider()),
-      ],
-    );
-  }
-}

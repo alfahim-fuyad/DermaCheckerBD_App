@@ -20,6 +20,10 @@ import '../../navigation/app_router.dart';
 import '../../providers/providers.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_inputs.dart';
+<<<<<<< HEAD
+=======
+import '../../widgets/or_divider.dart';
+>>>>>>> 6f85b46 (fix)
 import 'auth_card.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
