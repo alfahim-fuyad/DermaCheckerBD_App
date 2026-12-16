@@ -242,3 +242,32 @@ flows or backend calls changed.
 
 Local note: a local build on Gradle 9.5 + Flutter 3.50.x needs the same
 one-time workaround — put the same init script in `~/.gradle/init.d/`.
+
+---
+
+# Update 6 — CI fix: missing foundation import in questionnaire screen (2026-12-16)
+
+## Symptom (run #42)
+
+    lib/screens/questionnaire/questionnaire_screen.dart:55:48: Error:
+    The method 'mapEquals' isn't defined for the type '_QuestionnaireScreenState'.
+    Target kernel_snapshot_program failed → :app:compileFlutterBuildRelease failed
+
+## Root cause
+
+The stale-result getter compares the evaluated-answer snapshot with the
+current answers using `mapEquals`, which is exported by
+`package:flutter/foundation.dart` — an import that was missing from the
+file. `package:flutter/material.dart` does not re-export the collection
+helpers, so the kernel snapshot compilation failed. Gradle, NDK and the
+Kotlin/plugin fixes from Update 5 all completed fine in run #42; this
+was the only Dart error reported.
+
+## Change
+
+- `lib/screens/questionnaire/questionnaire_screen.dart`: added
+  `import 'package:flutter/foundation.dart';` (placed before the
+  material import to satisfy directives_ordering). Nothing else in the
+  app references foundation helpers (`mapEquals`/`listEquals`/`setEquals`
+  /`compute`/`kIsWeb` swept — single occurrence), so no other files are
+  touched.
