@@ -20,11 +20,15 @@ import '../../navigation/app_router.dart';
 import '../../providers/providers.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_inputs.dart';
-import '../home/home_shell.dart';
 import 'auth_card.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.returnTo});
+
+  /// Where to navigate after a successful sign-in — set by the router's
+  /// auth guard (`/login?from=/scan` …) so the user lands on the feature
+  /// they originally tapped. Empty/null → Home.
+  final String? returnTo;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -45,6 +49,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   /// against the same value. `--dart-define=DC_GOOGLE_WEB_CLIENT_ID=…`
   /// can still override it for a different project.
   ///
+  /// NOTE on the dart-define trap: building with
+  /// `--dart-define-from-file=.env` where the key exists but is EMPTY
+  /// (`DC_GOOGLE_WEB_CLIENT_ID=`) overrides the defaultValue with '' — an
+  /// empty serverClientId makes every native sign-in fail (sign_in_failed /
+  /// no idToken). The fallback below keeps the website's client ID in that
+  /// case, so native Google sign-in survives any build configuration.
+  ///
   /// NOTE: in addition to this web client, the Google Cloud project must
   /// ALSO register an **Android** OAuth client with
   /// package com.dermacheckerbd.derma_checker_bd and the SHA-1 of the
@@ -54,12 +65,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   ///
   /// Instance-level (not static) so each screen owns its wrapper state —
   /// a static instance would leak signed-in state across screen teardowns.
+  static const String kDefaultGoogleWebClientId =
+      '935707637226-jpnnp2afomsfa2urg6r7150dh9gk3nha.apps.googleusercontent.com';
+  static const String _googleWebClientId = String.fromEnvironment(
+    'DC_GOOGLE_WEB_CLIENT_ID',
+    defaultValue: kDefaultGoogleWebClientId,
+  );
+
   late final GoogleSignIn _googleSignIn = GoogleSignIn(
-    serverClientId: const String.fromEnvironment(
-      'DC_GOOGLE_WEB_CLIENT_ID',
-      defaultValue:
-          '935707637226-jpnnp2afomsfa2urg6r7150dh9gk3nha.apps.googleusercontent.com',
-    ),
+    serverClientId: _googleWebClientId.isEmpty
+        ? kDefaultGoogleWebClientId
+        : _googleWebClientId,
   );
 
   Future<void> _submit() async {
@@ -72,15 +88,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref
           .read(authProvider.notifier)
           .login(_username.text.trim(), _password.text);
-      if (mounted) context.go(Routes.home);
+      if (mounted) _goAfterAuth();
     } on ApiException catch (e) {
       setState(() {
         _error = e.userMessage;
         _loading = false;
       });
-    } catch (e) {
+    } catch (_) {
       setState(() {
-        _error = e.toString();
+        _error = _t('app.auth_unexpected',
+            'Sign-in failed unexpectedly. Please try again.');
         _loading = false;
       });
     }
@@ -88,6 +105,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   /// i18n helper usable from callbacks (reads the active language).
   String _t(String k, String v) => T.of(context, k, v);
+
+  /// Post-auth navigation: return to the feature the user originally
+  /// tapped (router guard's `from`), or Home.
+  void _goAfterAuth() {
+    final target = widget.returnTo;
+    if (target != null && target.isNotEmpty) {
+      context.go(target);
+    } else {
+      context.go(Routes.home);
+    }
+  }
+
+  /// Sign-up link that keeps the "return to feature" context.
+  String get _signupLink {
+    final from = widget.returnTo;
+    if (from == null || from.isEmpty) return Routes.signup;
+    return '${Routes.signup}?from=${Uri.encodeComponent(from)}';
+  }
 
   Future<void> _google() async {
     setState(() => _error = null);
@@ -102,15 +137,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       final idToken = auth.idToken;
       if (idToken == null) {
         // No server client ID configured for this build → the Android SDK
-        // does not return an idToken; explain the website fallback instead.
+        // does not return an idToken; explain the website fallback instead
+        // (friendly wording — no configuration details).
         _showGoogleFallback(
           _t('app.google_no_config',
-              'Google sign-in is not configured in this build (missing web client ID).'),
+              'Google sign-in is not available at the moment. Please use e-mail sign-in, or use Google sign-in on the website.'),
         );
         return;
       }
       await ref.read(authProvider.notifier).signInWithGoogleIdToken(idToken);
-      if (mounted) context.go(Routes.home);
+      if (mounted) _goAfterAuth();
     } on ApiException catch (e) {
       if (mounted) {
         // Honest fallback: the website's Google OAuth works in the browser.
@@ -125,11 +161,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         return;
       }
       // e.g. sign_in_failed / DEVELOPER_ERROR (code 10) → OAuth client
-      // missing or mismatched SHA-1 for this build.
+      // missing or mismatched SHA-1 for this build. The user-facing text
+      // stays friendly — no technical codes or configuration details.
       _showGoogleFallback(
         _t('app.google_start_failed',
-                'Google sign-in could not start ({code}). This build may be missing the Google OAuth client configuration.')
-            .replaceAll('{code}', e.code),
+            'Google sign-in could not start. It is not available at the moment — please use e-mail sign-in, or use Google sign-in on the website.'),
       );
     } catch (_) {
       if (mounted) {
@@ -307,7 +343,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 style: DcType.small(color: DcColors.textMuted),
                               ),
                               TextButton(
-                                onPressed: () => context.go(Routes.signup),
+                                onPressed: () => context.go(_signupLink),
                                 child: Text(T.of(
                                     context, 'auth.create_account', 'Create one')),
                               ),

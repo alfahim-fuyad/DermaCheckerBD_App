@@ -219,7 +219,7 @@ class _LoginGateState extends ConsumerState<LoginGate> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Guest Mode still lets you run predictions — results stay temporary and are never saved.',
+            'Guest Mode still lets you browse the library, photo guide, nearby doctors and the warning-sign checker — sign in to analyze images and keep your history.',
             textAlign: TextAlign.center,
             style: DcType.xs(color: DcColors.textMuted),
           ),

@@ -68,9 +68,11 @@ class _MultiImageScreenState extends ConsumerState<MultiImageScreen> {
         _report = report;
         _running = false;
       });
-    } on ExtensionUnavailable catch (e) {
+    } on ExtensionUnavailable {
+      // Friendly, non-technical wording — no backend/module details.
       setState(() {
-        _error = e.message;
+        _error = _t('ext.unavailable',
+            'This feature is temporarily unavailable. Please try again in a little while.');
         _running = false;
       });
     } on ApiException catch (e) {

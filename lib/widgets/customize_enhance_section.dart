@@ -245,17 +245,19 @@ class _CustomizeEnhanceSectionState
       }
       if (!mounted) return;
       setState(() => _exporting = false);
-      context.pushReplacement('/result/${record.referenceId}',
-          extra: record);
-    } on ExtensionUnavailable catch (e) {
+      context.push('/result/${record.referenceId}', extra: record);
+    } on ExtensionUnavailable {
       if (!mounted) return;
       setState(() => _exporting = false);
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(_t('guest.unavailable_title',
-              'Guest prediction needs the backend extension')),
-          content: Text(e.message),
+              'Guest Mode isn’t available right now')),
+          content: Text(_t(
+              'guest.unavailable_body',
+              'Temporary (guest) analysis could not be started at the moment. '
+              'Sign in to run the full analysis — results are saved to your account.')),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
@@ -662,7 +664,13 @@ class _CustomizeEnhanceSectionState
   }
 
   Widget _opChip(String name, String note, bool fixable) {
+    // Bounded width: inside a Wrap children get unbounded constraints, so a
+    // long "name — note" text would run off the right edge of the screen.
+    // The cap (screen minus page + card + chip padding) lets the text wrap
+    // inside the pill instead of being clipped.
+    final maxChipWidth = MediaQuery.sizeOf(context).width - 72;
     return Container(
+      constraints: BoxConstraints(maxWidth: maxChipWidth),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: fixable ? DcColors.primarySoft : DcColors.disclaimerBg,
@@ -673,6 +681,7 @@ class _CustomizeEnhanceSectionState
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Icon(
             fixable
@@ -682,7 +691,9 @@ class _CustomizeEnhanceSectionState
             color: fixable ? DcColors.primaryDark : DcColors.reportWarning,
           ),
           const SizedBox(width: 6),
-          Text('$name — $note', style: DcType.xs()),
+          Flexible(
+            child: Text('$name — $note', style: DcType.xs()),
+          ),
         ],
       ),
     );

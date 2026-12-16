@@ -146,3 +146,40 @@ Three layers now prevent this from recurring:
 After pushing the updated zip contents, the debug APK build passes again;
 once the keystore file itself is committed to the repo, every build reuses
 the same stable fingerprint for Google sign-in.
+
+## Update — 2026-12-16 (app-side fix: the empty dart-define trap)
+
+Verified on the live host (dermacheckerbd.hostless.app):
+
+| Check | Result |
+|---|---|
+| `POST /api/ext/auth/google/` | **404 — extension not deployed yet** |
+| `/oauth/google/login/` | 302 → accounts.google.com (website Google login works) |
+| `GET /api/auth/token/` | 405 (POST endpoint healthy) |
+
+New app-side fix (this update):
+
+1. **`.env` broke `serverClientId` for every CI/local build.** The build
+   recipe is `flutter build apk --dart-define-from-file=.env`, and `.env`
+   contained `DC_GOOGLE_WEB_CLIENT_ID=` (present but EMPTY). Dart's
+   `String.fromEnvironment` treats a present-but-empty define as a real
+   value — so the code default (the website's web client ID) was
+   overridden with `''`, `GoogleSignIn` got an empty `serverClientId`, and
+   every native attempt failed before the account chooser (sign_in_failed /
+   the "no idToken" fallback). The real client ID (a PUBLIC identifier, the
+   same one the website redirects with) is now committed in `.env` and
+   `.env.example`, and `login_screen.dart` additionally falls back to the
+   website client ID when the define comes through empty — native Google
+   sign-in now survives ANY build configuration.
+
+Remaining manual steps (cannot be done from this repo):
+
+1. **Google Cloud Console** (project 935707637226): register the **Android**
+   OAuth client — package `com.dermacheckerbd.derma_checker_bd`, SHA-1
+   `37:82:F1:5C:CF:54:55:98:BF:00:9F:7F:B3:D9:65:A7:25:4E:40:29`
+   (verified against the committed `android/app/debug.keystore`).
+2. **Deploy `backend_extensions/`** to the Django project so
+   `POST /api/ext/auth/google/` (and the other `/api/ext/…` endpoints)
+   exist — until then the app shows its friendly fallback
+   (e-mail sign-in, or "Open website" which starts the website's
+   `/oauth/google/login/` flow directly).

@@ -92,26 +92,67 @@ class _DcTextFieldState extends State<DcTextField> {
 
 /// The 6-box OTP group from the website's verify-otp page
 /// (3.05rem × 3.7rem boxes, mono 1.5rem, caret primary).
-class OtpBoxes extends StatelessWidget {
+///
+/// The first box autofocuses when the step appears, and pasting the whole
+/// 6-digit code into any box distributes the digits across the group.
+class OtpBoxes extends StatefulWidget {
   const OtpBoxes({super.key, required this.controllers});
 
   final List<TextEditingController> controllers;
 
   @override
+  State<OtpBoxes> createState() => _OtpBoxesState();
+}
+
+class _OtpBoxesState extends State<OtpBoxes> {
+  late final List<FocusNode> _nodes =
+      List.generate(widget.controllers.length, (_) => FocusNode());
+
+  @override
+  void dispose() {
+    for (final n in _nodes) {
+      n.dispose();
+    }
+    super.dispose();
+  }
+
+  /// Multi-digit input (paste, or fast typing) → spread across the boxes.
+  void _distribute(int from, String value) {
+    final controllers = widget.controllers;
+    var idx = from;
+    for (final ch in value.runes) {
+      if (idx >= controllers.length) break;
+      controllers[idx].text = String.fromCharCode(ch);
+      idx++;
+    }
+    final last = (idx - 1).clamp(0, controllers.length - 1);
+    if (idx >= controllers.length) {
+      // Every box is filled — drop the keyboard, the user can verify now.
+      _nodes[last].requestFocus();
+      FocusManager.instance.primaryFocus?.unfocus();
+    } else {
+      _nodes[last].requestFocus();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final controllers = widget.controllers;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        for (var i = 0; i < 6; i++)
+        for (var i = 0; i < controllers.length; i++)
           Container(
             width: 44,
             height: 52,
             margin: const EdgeInsets.symmetric(horizontal: 3),
             child: TextFormField(
               controller: controllers[i],
+              focusNode: _nodes[i],
+              // The keyboard opens as soon as the verify step appears.
+              autofocus: i == 0,
               keyboardType: TextInputType.number,
               textAlign: TextAlign.center,
-              maxLength: 1,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               style: TextStyle(
                 fontFamily: DcType.monoFamily,
@@ -136,10 +177,12 @@ class OtpBoxes extends StatelessWidget {
                 ),
               ),
               onChanged: (v) {
-                if (v.isNotEmpty && i < 5) {
-                  FocusScope.of(context).nextFocus();
+                if (v.length > 1) {
+                  _distribute(i, v);
+                } else if (v.isNotEmpty && i < controllers.length - 1) {
+                  _nodes[i + 1].requestFocus();
                 } else if (v.isEmpty && i > 0) {
-                  FocusScope.of(context).previousFocus();
+                  _nodes[i - 1].requestFocus();
                 }
               },
             ),

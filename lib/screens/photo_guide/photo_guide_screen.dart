@@ -203,7 +203,7 @@ class _PhotoGuideScreenState extends ConsumerState<PhotoGuideScreen> {
                     const SizedBox(height: 8),
                     Text(
                       t('app.pg.note',
-                          'The backend extension for the live quality check is not deployed yet, so this report was computed on your device with the same heuristics (sharpness, brightness, exposure, framing, skin plausibility). The Scan flow always runs the real backend checks automatically.'),
+                          'Live server checks are temporarily unavailable, so this report was computed on your device with the same checks (sharpness, brightness, exposure, framing, skin plausibility). The Scan flow always runs the full server checks automatically.'),
                       style: DcType.xs(),
                     ),
                     // No "run the full analysis" redirect here — this page

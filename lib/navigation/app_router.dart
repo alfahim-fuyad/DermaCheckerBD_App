@@ -4,6 +4,11 @@
 /// (scan), History, Assistant (chatbot), Profile) shown throughout the main
 /// app, plus the Material 3 hamburger drawer on every main screen.
 /// Auth/onboarding screens hide the navigation bar.
+///
+/// Auth guard: the account-only features (scan, reliability, reliability
+/// dashboard, multi-image, tracker, history, profile — see
+/// [_kProtectedRoutes]) show the LOGIN PAGE when a signed-out user opens
+/// them; after signing in they return to the feature they tapped.
 library;
 
 import 'package:flutter/material.dart';
@@ -33,6 +38,7 @@ import '../screens/reliability/reliability_screens.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/splash/splash_screen.dart';
 import '../screens/tracker/tracker_screens.dart';
+import '../providers/providers.dart';
 import '../widgets/pdf_viewer_screen.dart';
 
 /// Named route helper — screens navigate via context.go('/scan') etc.
@@ -72,14 +78,57 @@ class Routes {
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
+/// Account-only routes — entering any of them while signed out shows the
+/// login page. The user-facing feature list:
+/// Skin Image Prediction (/scan), Prediction Reliability (/reliability),
+/// Reliability Dashboard (/reliability/dashboard), Multi-Image Comparison
+/// (/multi-image), Lesion Follow-up Tracker (/tracker…), Prediction
+/// History (/history), Profile (/profile) — plus the flows that belong to
+/// them (dashboard, settings, prediction results, PDF viewer).
+const Set<String> _kProtectedRoutes = {
+  Routes.scan,
+  Routes.history,
+  Routes.profile,
+  Routes.reliability,
+  Routes.reliabilityDashboard,
+  Routes.multiImage,
+  Routes.tracker,
+  Routes.trackerCreate,
+  Routes.dashboard,
+  Routes.settings,
+  Routes.pdfViewer,
+};
+
+bool _isProtectedLocation(GoRouterState state) {
+  final matched = state.matchedLocation;
+  if (_kProtectedRoutes.contains(matched)) return true;
+  // Dynamic segments (matchedLocation is the pattern — check the real path).
+  final path = state.uri.path;
+  return path.startsWith('/result/') || path.startsWith('/tracker/');
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
-  // No auth redirect: guests may open any route. Account-only screens
-  // render the unified "Login Required" gate (professional popup + panel)
-  // instead of bouncing the user to /login/ unexpectedly; the splash route
-  // decides where a booting session lands.
+  // Auth-aware redirect: signed-out users who open a protected feature are
+  // taken to the login page with `?from=<original location>`; after a
+  // successful sign-in (or sign-up) they are brought straight back to the
+  // feature they wanted. Public browsing (home, library, doctors, photo
+  // guide, warning signs, assistant) stays open to everyone.
+  final authListenable = ValueNotifier<AuthState>(ref.read(authProvider));
+  ref.listen<AuthState>(authProvider, (_, next) => authListenable.value = next);
+
   return GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: Routes.splash,
+    refreshListenable: authListenable,
+    redirect: (context, state) {
+      final auth = authListenable.value;
+      // Splash owns the pre-bootstrap landing decision.
+      if (!auth.bootstrapped) return null;
+      if (auth.isAuthed) return null;
+      if (!_isProtectedLocation(state)) return null;
+      final from = Uri.encodeComponent(state.uri.toString());
+      return '${Routes.login}?from=$from';
+    },
     routes: [
       GoRoute(
         path: Routes.splash,
@@ -91,11 +140,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.login,
-        builder: (context, state) => const LoginScreen(),
+        builder: (context, state) => LoginScreen(
+          returnTo: state.uri.queryParameters['from'],
+        ),
       ),
       GoRoute(
         path: Routes.signup,
-        builder: (context, state) => const SignupScreen(),
+        builder: (context, state) => SignupScreen(
+          returnTo: state.uri.queryParameters['from'],
+        ),
       ),
       GoRoute(
         path: Routes.forgotPassword,
@@ -234,9 +287,11 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-/// Small extension so screens can push the viewer with extra args.
+/// Small extension so screens can open the viewer with extra args.
+/// Uses `push` (not `go`) so the viewer sits ON TOP of the screen that
+/// downloaded the report — the back button returns to it.
 extension PdfViewerX on BuildContext {
   void openPdf(String path, String title) {
-    go(Routes.pdfViewer, extra: {'path': path, 'title': title});
+    push(Routes.pdfViewer, extra: {'path': path, 'title': title});
   }
 }

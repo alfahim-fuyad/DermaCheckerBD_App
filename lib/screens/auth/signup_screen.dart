@@ -20,7 +20,11 @@ import '../../widgets/dc_inputs.dart';
 import 'auth_card.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
-  const SignupScreen({super.key});
+  const SignupScreen({super.key, this.returnTo});
+
+  /// Where to navigate after a successful sign-up — set by the router's
+  /// auth guard (`/signup?from=/scan` …). Empty/null → Home.
+  final String? returnTo;
 
   @override
   ConsumerState<SignupScreen> createState() => _SignupScreenState();
@@ -47,19 +51,41 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             username: _username.text.trim(),
             password: _password.text,
           );
-      if (mounted) context.go(Routes.home);
+      if (mounted) _goAfterAuth();
     } on ApiException catch (e) {
       setState(() {
         _error = e.userMessage;
         _fieldErrors = e.fieldErrors;
         _loading = false;
       });
-    } catch (e) {
+    } catch (_) {
       setState(() {
-        _error = e.toString();
+        _error = _t('app.signup_unexpected',
+            'Sign-up failed unexpectedly. Please try again.');
         _loading = false;
       });
     }
+  }
+
+  /// i18n helper usable from callbacks (reads the active language).
+  String _t(String k, String v) => T.of(context, k, v);
+
+  /// Post-auth navigation: return to the feature the user originally
+  /// tapped (router guard's `from`), or Home.
+  void _goAfterAuth() {
+    final target = widget.returnTo;
+    if (target != null && target.isNotEmpty) {
+      context.go(target);
+    } else {
+      context.go(Routes.home);
+    }
+  }
+
+  /// Back-to-login link that keeps the "return to feature" context.
+  String get _loginLink {
+    final from = widget.returnTo;
+    if (from == null || from.isEmpty) return Routes.login;
+    return '${Routes.login}?from=${Uri.encodeComponent(from)}';
   }
 
   @override
@@ -164,7 +190,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                                 style: DcType.small(color: DcColors.textMuted),
                               ),
                               TextButton(
-                                onPressed: () => context.go(Routes.login),
+                                onPressed: () => context.go(_loginLink),
                                 child: Text(
                                     T.of(context, 'auth.sign_in', 'Sign in')),
                               ),

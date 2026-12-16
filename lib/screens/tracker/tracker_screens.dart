@@ -554,10 +554,14 @@ class _TrackerDetailScreenState extends ConsumerState<TrackerDetailScreen> {
           _t('app.trd.lesion_ref', 'Lesion {id}')
               .replaceAll('{id}', widget.lesionId),
         );
-    } on ExtensionUnavailable catch (e) {
+    } on ExtensionUnavailable {
+      // Friendly, non-technical wording — no backend/module details.
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message)),
+          SnackBar(
+            content: Text(_t('ext.unavailable',
+                'This feature is temporarily unavailable. Please try again in a little while.')),
+          ),
         );
       }
     } on ApiException catch (e) {

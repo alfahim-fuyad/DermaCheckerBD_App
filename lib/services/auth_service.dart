@@ -184,12 +184,14 @@ class AuthService {
   static bool _isResetPage(String html, Uri url) =>
       url.path.contains('reset-password') || html.contains('new_password');
 
-  /// A login page, recognised by content (some landings are SPA shells
-  /// whose URL alone says "login").
-  static bool _isLoginPageContent(String html) =>
-      html.contains('name="username"') ||
-      html.contains('name="password"') ||
-      html.contains('id="login-form"');
+  /// The step-1 e-mail request form (present = the server is still asking
+  /// for the address, i.e. it did NOT accept the request).
+  static final RegExp _emailField =
+      RegExp('name=["\']email["\']', multiLine: true);
+
+  /// The verify-OTP code input (present on the verify stage page).
+  static final RegExp _codeField =
+      RegExp('id=["\']otp-form["\']|name=["\']code["\']', multiLine: true);
 
   /// Extracts the site's Django flash/error message for honest UX.
   static String? _siteMessage(String html) {
@@ -238,13 +240,20 @@ class AuthService {
         }),
       );
       final html = resp.data?.toString() ?? '';
-      // Success = the redirect chain landed on the verify-OTP stage.
-      if ((resp.statusCode ?? 500) < 400 &&
-          (_isVerifyPage(html, resp.realUri) ||
-              _isResetPage(html, resp.realUri))) {
+      // Success = the e-mail request stage is BEHIND us: the redirect chain
+      // landed on the verify-OTP / reset stage, OR the response page simply
+      // no longer asks for the e-mail address. Only an HTTP error, or the
+      // e-mail form being rendered again, counts as failure — the backend
+      // e-mails the code the moment it accepts the POST, so whenever the
+      // form is gone the OTP step must be shown.
+      final status = resp.statusCode ?? 500;
+      final verifyOrReset =
+          _isVerifyPage(html, resp.realUri) || _isResetPage(html, resp.realUri);
+      final stillAsksEmail = _emailField.hasMatch(html) && !verifyOrReset;
+      if (status < 400 && (verifyOrReset || !stillAsksEmail)) {
         return;
       }
-      throw _flowError(resp.statusCode ?? 400,
+      throw _flowError(status < 400 ? 400 : status,
           'Could not send the reset e-mail. Check the address and try again.',
           html);
     } on DioException {
@@ -274,14 +283,19 @@ class AuthService {
         }),
       );
       final html = resp.data?.toString() ?? '';
-      // Success = the redirect chain landed on the reset-password stage.
-      if ((resp.statusCode ?? 500) < 400 && _isResetPage(html, resp.realUri)) {
+      // Success = the code entry stage is BEHIND us: the redirect chain
+      // landed on the reset-password stage, OR the response page no longer
+      // shows the 6-digit code input. Only an HTTP error, or the code form
+      // being rendered again (wrong/expired code), counts as failure.
+      final status = resp.statusCode ?? 500;
+      final stillAsksCode =
+          !_isResetPage(html, resp.realUri) && _codeField.hasMatch(html);
+      if (status < 400 && !stillAsksCode) {
         return;
       }
-      // A wrong/expired code re-renders the verify page (200) with the
-      // server's message (attempts left, expiry) — surface it honestly.
-      throw _flowError(
-          resp.statusCode == 200 ? 400 : (resp.statusCode ?? 400),
+      // A wrong/expired code re-renders the verify page with the server's
+      // message (attempts left, expiry) — surface it honestly.
+      throw _flowError(status == 200 ? 400 : status,
           'Invalid or expired code. Check the 6-digit e-mail code and try again.',
           html);
     } on DioException {
@@ -345,16 +359,18 @@ class AuthService {
         }),
       );
       final html = resp.data?.toString() ?? '';
-      // Success = the redirect chain left the reset/verify stages (login
-      // page, home, …). A validation failure re-renders the reset page.
-      final landed = resp.realUri;
-      final leftStages = !_isResetPage(html, landed) &&
-          !_isVerifyPage(html, landed);
-      if ((resp.statusCode ?? 500) < 400 &&
-          (leftStages || _isLoginPageContent(html))) {
+      // Success = the reset stage is BEHIND us: the redirect chain left the
+      // reset/verify stages (login page, home, …), or the page no longer
+      // asks for the two password fields. A validation failure re-renders
+      // the Django SetPasswordForm (new_password1/2) — that form, or an
+      // HTTP error, is the only failure case.
+      final status = resp.statusCode ?? 500;
+      final stillAsksPasswords =
+          html.contains('name="new_password1"');
+      if (status < 400 && !stillAsksPasswords) {
         return;
       }
-      throw _flowError(resp.statusCode == 200 ? 400 : (resp.statusCode ?? 400),
+      throw _flowError(status == 200 ? 400 : status,
           'Could not set the new password. The password may be too short or too common.',
           html);
     } on DioException {
@@ -391,8 +407,9 @@ class AuthService {
         throw ApiException(
           statusCode: 501,
           code: 'google_not_enabled',
+          // Friendly wording — no endpoint/module details for the user.
           message:
-              'Native Google sign-in needs the backend extension endpoint (POST /api/ext/auth/google/, backend_extensions/mobile_ext). Use e-mail sign-in, or continue on the website.',
+              'Google sign-in is not available right now. Please use e-mail sign-in, or continue on the website — Google sign-in works there.',
         );
       }
       rethrow;

@@ -1,11 +1,14 @@
 /// In-app PDF viewer (flutter_pdfview) used for prediction + lesion reports.
+/// Always opened via `context.openPdf` (a `push`), so the back arrow returns
+/// to the screen that downloaded the report (result page / tracker detail).
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_typography.dart';
+import '../core/theme/app_colors.dart';
+import '../core/theme/app_typography.dart';
+import 'app_chrome.dart';
 
 class PdfViewerScreen extends StatefulWidget {
   const PdfViewerScreen({
@@ -30,7 +33,11 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: DcColors.bgSoft,
       appBar: AppBar(
+        // Explicit back affordance — closes the viewer and returns to the
+        // report's source screen (prediction result / lesion tracker).
+        leading: const DcBackLeading(),
         title: Text(widget.title, style: DcType.h5(), overflow: TextOverflow.ellipsis),
         actions: [
           if (_pages > 0)

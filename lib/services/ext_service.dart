@@ -22,10 +22,12 @@ class ExtensionUnavailable implements Exception {
 
   final String feature;
 
+  /// User-facing message — deliberately FRIENDLY and free of any technical
+  /// details (module names, endpoints, deployment state). Screens translate
+  /// via `ext.unavailable` when a BuildContext is available; this English
+  /// text is the safety net for places without one.
   String get message =>
-      '$feature needs the backend extension module '
-      '(backend_extensions/ in the delivery) to be deployed — '
-      'the live mobile API does not expose it yet.';
+      'This feature is temporarily unavailable. Please try again in a little while.';
 }
 
 class ExtService {

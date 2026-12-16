@@ -21,6 +21,7 @@ import '../../models/prediction_models.dart';
 import '../../navigation/app_router.dart';
 import '../../providers/providers.dart';
 import '../../services/guest_pdf_service.dart';
+import '../../widgets/app_chrome.dart';
 import '../../widgets/dc_button.dart';
 import '../../widgets/dc_cards.dart';
 import '../../widgets/result_widgets.dart';
@@ -92,6 +93,13 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
         _error = e.userMessage;
         _loading = false;
       });
+    } catch (_) {
+      // Never leave the spinner running on an unexpected failure.
+      setState(() {
+        _error = T.of(context, 'app.result.not_found',
+            'Prediction not found.');
+        _loading = false;
+      });
     }
   }
 
@@ -130,11 +138,14 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
           SnackBar(content: Text(e.userMessage)),
         );
       }
-    } catch (e) {
+    } catch (_) {
       setState(() => _downloading = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
+          SnackBar(
+            content: Text(T.of(context, 'result.pdf_unexpected',
+                'The PDF could not be prepared right now. Please try again.')),
+          ),
         );
       }
     }
@@ -184,14 +195,14 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
     String t(String k, String v) => T.of(context, k, v);
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(leading: const DcBackLeading()),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null || _record == null) {
       final isGuestExpired = _guest || !ref.read(authProvider).isAuthed;
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(leading: const DcBackLeading()),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -225,6 +236,10 @@ class _PredictionResultScreenState extends ConsumerState<PredictionResultScreen>
       backgroundColor: DcColors.reportCanvas,
       appBar: AppBar(
         backgroundColor: DcColors.reportCanvas,
+        // Explicit back arrow: pops the pushed result route, or goes Home
+        // when the result was opened as the only stack entry.
+        leading: const DcBackLeading(),
+        iconTheme: const IconThemeData(color: DcColors.reportInk),
         title: Text(
             t('app.result.appbar_ref', 'Prediction {id}')
                 .replaceAll('{id}', r.referenceId),
@@ -754,10 +769,13 @@ class _SummaryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Text(
-            '${t('result.inference_backend', 'backend')}: ${record.backend}',
-            style: DcType.xs(color: const Color(0xFF829198), size: 11),
-          ),
+          // Analysis engine line — friendly label, no raw technical value.
+          if (record.backend.isNotEmpty)
+            Text(
+              '${t('result.inference_backend', 'AI model')}: '
+              '${record.backend.replaceAll('_', ' ').replaceAll('-', ' ')}',
+              style: DcType.xs(color: const Color(0xFF829198), size: 11),
+            ),
         ],
       ),
     );

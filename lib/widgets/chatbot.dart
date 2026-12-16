@@ -61,10 +61,11 @@ class _ChatViewState extends ConsumerState<ChatView> {
         });
         _scrollDown();
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
-          _error = e.toString();
+          _error = T.of(context, 'chat.error_load',
+              'The assistant could not be loaded right now. Please check your internet and try again.');
           _loading = false;
         });
       }
@@ -121,9 +122,10 @@ class _ChatViewState extends ConsumerState<ChatView> {
         _sending = false;
       });
       _scrollDown();
-    } catch (e) {
+    } catch (_) {
       setState(() {
-        _error = e.toString();
+        _error = T.of(context, 'chat.error_send',
+            'The message could not be sent right now. Please try again.');
         _sending = false;
       });
       _scrollDown();

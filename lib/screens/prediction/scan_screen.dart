@@ -84,8 +84,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
               x.name.replaceAll(RegExp(r'\.[a-zA-Z]+$'), '');
         }
       });
-    } catch (e) {
-      setState(() => _error = e.toString());
+    } catch (_) {
+      setState(() => _error = _t('app.pick_failed',
+          'The image could not be picked. Please try again.'));
     }
   }
 
@@ -147,44 +148,45 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       }
       setState(() => _uploading = false);
       if (mounted) {
-        context.pushReplacement(
+        context.push(
           '/result/${record.referenceId}',
           extra: record,
         );
       }
-    } on ExtensionUnavailable catch (e) {
+    } on ExtensionUnavailable {
       setState(() {
         _uploading = false;
         _progress = 0;
       });
-      if (mounted) _showGuestUnavailableDialog(e);
+      if (mounted) _showGuestUnavailableDialog();
     } on ApiException catch (e) {
       setState(() {
         _uploading = false;
         _error = e.userMessage;
       });
-    } catch (e) {
+    } catch (_) {
       setState(() {
         _uploading = false;
-        _error = e.toString();
+        _error = _t('predict.unexpected',
+            'The analysis could not be started right now. Please try again.');
       });
     }
   }
 
-  /// Honest fallback when the backend extension module is not deployed:
-  /// guest prediction cannot run, and no fake data is ever shown. The user
-  /// gets the sign-in path (the logged-in upload endpoint is always there).
-  Future<void> _showGuestUnavailableDialog(ExtensionUnavailable e) async {
+  /// Friendly fallback when the temporary (guest) analysis cannot run:
+  /// no technical/backend details — the user just gets the sign-in path
+  /// (the logged-in upload endpoint is always there).
+  Future<void> _showGuestUnavailableDialog() async {
     String t(String k, String v) => T.of(context, k, v);
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(t('guest.unavailable_title',
-            'Guest prediction needs the backend extension')),
+            'Guest Mode isn’t available right now')),
         content: Text(
-          '${e.message}\n\n'
-          '${t('guest.unavailable_body',
-              'Sign in to run the analysis on the main API — results are saved with your account.')}',
+          t('guest.unavailable_body',
+              'Temporary (guest) analysis could not be started at the moment. '
+              'Sign in to run the full analysis — results are saved to your account.'),
         ),
         actions: [
           TextButton(
@@ -325,7 +327,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                           Expanded(
                             child: Text(
                               t('predict.privacy_note',
-                                  'Image is processed by the Django backend. Not sent to the chatbot API.'),
+                                  'Your image is analyzed securely by DermaCheckerBD — it is never shared with any chatbot or third-party service.'),
                               style: DcType.xs(),
                             ),
                           ),

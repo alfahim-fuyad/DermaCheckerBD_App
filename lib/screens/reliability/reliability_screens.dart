@@ -75,12 +75,16 @@ class _ReliabilityCheckScreenState
         _report = (data as Map).cast<String, dynamic>();
         _running = false;
       });
-    } on ExtensionUnavailable catch (e) {
+    } on ExtensionUnavailable {
+      if (!mounted) return;
       setState(() {
-        _error = e.message;
+        // Friendly, non-technical wording — no backend/module details.
+        _error = T.of(context, 'ext.unavailable',
+            'This feature is temporarily unavailable. Please try again in a little while.');
         _running = false;
       });
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.userMessage;
         _running = false;

@@ -81,10 +81,11 @@ class _DoctorsScreenState extends ConsumerState<DoctorsScreen> {
         _scanning = false;
         _error = e.userMessage;
       });
-    } catch (e) {
+    } catch (_) {
       setState(() {
         _scanning = false;
-        _error = e.toString();
+        _error = T.of(context, 'doc.scan_failed',
+            'Nearby doctors could not be found right now. Please check your internet and try again.');
       });
     }
   }

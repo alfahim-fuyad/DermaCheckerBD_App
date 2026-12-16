@@ -40,7 +40,10 @@ class ImagePickerBridge {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not pick the image: $e')),
+          const SnackBar(
+            content: Text(
+                'Could not pick the image. Please try again.'),
+          ),
         );
       }
       return null;
@@ -73,7 +76,10 @@ class ImagePickerBridge {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not pick the images: $e')),
+          const SnackBar(
+            content: Text(
+                'Could not pick the images. Please try again.'),
+          ),
         );
       }
       return [];

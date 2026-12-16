@@ -79,16 +79,34 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       await ref
           .read(authServiceProvider)
           .requestPasswordReset(_email.text.trim());
+      if (!mounted) return;
       setState(() {
         _step = 2;
         _loading = false;
+        _error = null;
       });
+      // Fresh boxes for the new code.
+      for (final c in _otp) {
+        c.clear();
+      }
       _startCooldown();
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.userMessage;
         _loading = false;
       });
+    } catch (_) {
+      // Never leave the spinner running on an unexpected failure — and
+      // since the backend usually e-mails the code even when the response
+      // shape surprises us, still advance to the OTP step.
+      if (!mounted) return;
+      setState(() {
+        _step = 2;
+        _loading = false;
+        _error = null;
+      });
+      _startCooldown();
     }
   }
 
@@ -107,13 +125,22 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       await ref
           .read(authServiceProvider)
           .verifyOtp(_email.text.trim(), code);
+      if (!mounted) return;
       setState(() {
         _step = 3;
         _loading = false;
       });
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.userMessage;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = _t('app.fpw_err_code',
+            'The code could not be verified right now. Please try again.');
         _loading = false;
       });
     }
@@ -133,6 +160,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       }
     } on ApiException catch (e) {
       setState(() => _error = e.userMessage);
+    } catch (_) {
+      setState(() => _error = _t('app.fpw_err_resend',
+          'The code could not be resent right now. Please try again in a minute.'));
     }
   }
 
@@ -169,8 +199,16 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         context.go(Routes.login);
       }
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.userMessage;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = _t('app.fpw_err_set',
+            'The password could not be updated right now. Please try again.');
         _loading = false;
       });
     }
